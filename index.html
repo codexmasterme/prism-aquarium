@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#040812">
+<title>棱镜鱼缸 · 蓝牙体感倒饲料</title>
+<style>
+  :root {
+    --bg: #040812;
+    --card: rgba(12, 24, 48, 0.76);
+    --border: rgba(74, 163, 255, 0.28);
+    --cyan: #42d6ff;
+    --blue: #4aa3ff;
+    --gold: #ffd84d;
+    --green: #46ffb9;
+    --pink: #ff559e;
+    --text: #e8f4ff;
+    --muted: #82a3cc;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(circle at 50% 18%, #0b1936 0%, #040812 74%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  }
+  .app {
+    display: flex; flex-direction: column; height: 100%;
+    padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+    gap: 10px;
+    max-width: 520px; margin: 0 auto;
+  }
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 10px 14px;
+    backdrop-filter: blur(12px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #ff5c6c; box-shadow: 0 0 10px #ff5c6c;
+    transition: background .25s, box-shadow .25s;
+  }
+  .dot.on { background: var(--green); box-shadow: 0 0 12px var(--green); }
+  .title { font-size: 15px; font-weight: 700; letter-spacing: .5px; }
+  .sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .stats { display: flex; gap: 14px; text-align: right; }
+  .stat-val { font-size: 16px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .stat-lbl { font-size: 10px; color: var(--muted); }
+
+  .stage-wrap {
+    position: relative; flex: 1; min-height: 0;
+    border-radius: 22px; overflow: hidden;
+    border: 1px solid rgba(74, 163, 255, 0.24);
+    background: radial-gradient(circle at 50% 50%, rgba(18, 42, 84, 0.35), rgba(3, 6, 14, 0.94));
+    box-shadow: inset 0 0 42px rgba(0, 120, 255, 0.08);
+    touch-action: none;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  .hud-top {
+    position: absolute; top: 12px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none;
+  }
+  .pill {
+    font-size: 11px; padding: 5px 10px; border-radius: 999px;
+    background: rgba(6, 14, 28, 0.76); border: 1px solid rgba(100, 180, 255, 0.25);
+    color: var(--cyan);
+  }
+  .pill.active { color: var(--green); border-color: rgba(70, 255, 185, 0.45); }
+  .pill.pouring { color: var(--gold); border-color: rgba(255, 216, 77, 0.7); box-shadow: 0 0 12px rgba(255, 216, 77, 0.28); }
+
+  .pour-hint {
+    position: absolute; bottom: 14px; left: 0; right: 0; text-align: center;
+    font-size: 12px; color: rgba(210, 232, 255, 0.78);
+    pointer-events: none; padding: 0 16px; line-height: 1.45;
+  }
+
+  .controls { display: flex; flex-direction: column; gap: 9px; }
+  .btn-row { display: flex; gap: 9px; }
+  button {
+    flex: 1; border: none; border-radius: 14px; padding: 13px 10px;
+    font-size: 13.5px; font-weight: 700; cursor: pointer;
+    transition: transform .08s, filter .15s, box-shadow .2s;
+    color: #03101f;
+  }
+  button:active { transform: scale(0.96); }
+  .btn-ble {
+    background: linear-gradient(135deg, #4aa3ff, #42d6ff);
+    box-shadow: 0 4px 18px rgba(74, 163, 255, 0.34);
+  }
+  .btn-ble.on {
+    background: rgba(16, 38, 68, 0.85);
+    color: var(--green); border: 1px solid rgba(70, 255, 185, 0.45);
+    box-shadow: none;
+  }
+  .btn-sensor {
+    background: linear-gradient(135deg, #46ffb9, #42d6ff);
+    box-shadow: 0 4px 18px rgba(70, 255, 185, 0.28);
+  }
+  .btn-sensor.on {
+    background: rgba(16, 38, 68, 0.85);
+    color: var(--cyan); border: 1px solid rgba(66, 214, 255, 0.45);
+    box-shadow: none;
+  }
+  .btn-feed {
+    background: linear-gradient(135deg, #ffd84d, #ff9b26);
+    box-shadow: 0 4px 18px rgba(255, 180, 50, 0.28);
+  }
+  .bar {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 8px 13px; font-size: 12px; color: var(--muted);
+  }
+  .bar input[type=range] { flex: 1; accent-color: var(--gold); height: 6px; }
+  .mini-btn {
+    flex: 0 0 auto; padding: 6px 11px; font-size: 12px; border-radius: 10px;
+    background: rgba(74, 163, 255, 0.18); color: #e8f4ff;
+    border: 1px solid rgba(74, 163, 255, 0.35);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="brand">
+      <div id="connDot" class="dot"></div>
+      <div>
+        <div class="title">棱镜霓虹鱼缸</div>
+        <div id="connText" class="sub">未连接蓝牙 · 请点击下方连接</div>
+      </div>
+    </div>
+    <div class="stats">
+      <div>
+        <div id="inTankCount" class="stat-val">0</div>
+        <div class="stat-lbl">水中饲料</div>
+      </div>
+      <div>
+        <div id="totalFed" class="stat-val">0</div>
+        <div class="stat-lbl">已投喂</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stage">
+    <canvas id="jarCanvas"></canvas>
+    <div class="hud-top">
+      <div id="sensorPill" class="pill">陀螺仪待开启</div>
+      <div id="anglePill" class="pill">倾角 0°</div>
+    </div>
+    <div id="hintText" class="pour-hint">
+      先点「连接棱镜」配对 Prism-Aquarium，再开启陀螺仪，将手机像饲料瓶一样朝棱镜倾斜即可倒饲料！
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="btn-row">
+      <button id="bleBtn" class="btn-ble">连接棱镜 (蓝牙)</button>
+      <button id="sensorBtn" class="btn-sensor">开启陀螺仪</button>
+      <button id="sprinkleBtn" class="btn-feed" style="flex:0.75">撒一把</button>
+    </div>
+    <div class="bar">
+      <span>倾斜</span>
+      <input id="tiltSlider" type="range" min="-100" max="100" value="0">
+      <span>亮度</span>
+      <input id="blSlider" type="range" min="30" max="255" value="230" style="max-width:84px;accent-color:#42d6ff;">
+      <button id="refillBtn" class="mini-btn">补满</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+  const FEED_UUID    = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+  const STATUS_UUID  = '1c95d5e3-d8f7-413a-bf3d-7a2e5d7be87e';
+
+  const canvas = document.getElementById('jarCanvas');
+  const ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
+  const connDot = document.getElementById('connDot');
+  const connText = document.getElementById('connText');
+  const inTankEl = document.getElementById('inTankCount');
+  const totalFedEl = document.getElementById('totalFed');
+  const sensorPill = document.getElementById('sensorPill');
+  const anglePill = document.getElementById('anglePill');
+  const hintText = document.getElementById('hintText');
+  const bleBtn = document.getElementById('bleBtn');
+  const sensorBtn = document.getElementById('sensorBtn');
+  const sprinkleBtn = document.getElementById('sprinkleBtn');
+  const tiltSlider = document.getElementById('tiltSlider');
+  const blSlider = document.getElementById('blSlider');
+  const refillBtn = document.getElementById('refillBtn');
+
+  let W = 300, H = 400, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    W = r.width; H = r.height;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // --- BLE 状态 ---
+  let bleDevice = null;
+  let feedChar = null;
+  let statusChar = null;
+  let bleConnected = false;
+  let bleWriting = false;
+
+  function setConnectedUI(ok, msg) {
+    bleConnected = ok;
+    connDot.classList.toggle('on', ok);
+    connText.textContent = msg;
+    bleBtn.classList.toggle('on', ok);
+    bleBtn.textContent = ok ? '已连接棱镜' : '连接棱镜 (蓝牙)';
+  }
+
+  async function sendBleBytes(bytes) {
+    if (!bleConnected || !feedChar || bleWriting) return;
+    bleWriting = true;
+    try {
+      const buf = new Uint8Array(bytes);
+      if (feedChar.writeValueWithoutResponse) {
+        await feedChar.writeValueWithoutResponse(buf);
+      } else {
+        await feedChar.writeValue(buf);
+      }
+    } catch (e) {
+      console.warn('BLE write err:', e);
+    } finally {
+      bleWriting = false;
+    }
+  }
+
+  async function connectBLE() {
+    if (!navigator.bluetooth) {
+      hintText.textContent = '当前浏览器不支持 Web Bluetooth。安卓请用 Chrome / Edge；iPhone 请用 App Store 免费的 Bluefy 浏览器打开本页！';
+      return;
+    }
+    if (bleConnected && bleDevice && bleDevice.gatt.connected) {
+      bleDevice.gatt.disconnect();
+      return;
+    }
+    try {
+      connText.textContent = '正在搜索 Prism-Aquarium...';
+      bleDevice = await navigator.bluetooth.requestDevice({
+        filters: [{ name: 'Prism-Aquarium' }, { services: [SERVICE_UUID] }],
+        optionalServices: [SERVICE_UUID]
+      });
+      bleDevice.addEventListener('gattserverdisconnected', () => {
+        setConnectedUI(false, '蓝牙已断开 · 点此重连');
+        feedChar = null; statusChar = null;
+      });
+      connText.textContent = '正在建立低功耗蓝牙连接...';
+      const server = await bleDevice.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      feedChar = await service.getCharacteristic(FEED_UUID);
+      statusChar = await service.getCharacteristic(STATUS_UUID);
+
+      await statusChar.startNotifications();
+      statusChar.addEventListener('characteristicvaluechanged', (ev) => {
+        const dv = ev.target.value;
+        if (dv.byteLength >= 3) {
+          inTankEl.textContent = dv.getUint8(0);
+          const fed = dv.getUint8(1) | (dv.getUint8(2) << 8);
+          totalFedEl.textContent = fed;
+        }
+      });
+
+      setConnectedUI(true, 'BLE 已连接 · 倾斜手机即可倒饲料');
+      hintText.textContent = '连接成功！点击「开启陀螺仪」，把手机朝棱镜倾斜就能倒饲料喂鱼和小乌龟啦！';
+      if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+    } catch (err) {
+      if (err && err.name === 'NotFoundError') {
+        setConnectedUI(false, '未选择设备 · 请确保棱镜已通电');
+      } else {
+        setConnectedUI(false, '连接失败：' + (err.message || err));
+      }
+    }
+  }
+  bleBtn.addEventListener('click', connectBLE);
+
+  // --- 传感器与投喂状态 ---
+  let sensorHeard = false;
+  let tiltAngle = 0;
+  let forwardPour = 0;
+  let manualAngle = 0;
+  let dragActive = false;
+  let dragStartX = 0;
+  let dragBaseAngle = 0;
+
+  let localTotalFed = 0;
+  let pendingDropCount = 0;
+  let pendingDropXSum = 0;
+  let lastSendMs = 0;
+
+  const pellets = [];
+  const falling = [];
+  const MAX_PELLETS = 65;
+
+  function initPellets() {
+    pellets.length = 0;
+    for (let i = 0; i < MAX_PELLETS; i++) {
+      pellets.push({
+        x: (Math.random() - 0.5) * 90,
+        y: 10 + Math.random() * 80,
+        vx: (Math.random() - 0.5) * 10,
+        vy: 0,
+        r: 4.0 + Math.random() * 2.2,
+        hue: 40 + Math.random() * 14
+      });
+    }
+  }
+  initPellets();
+
+  function queueFeed(normX, count = 1) {
+    const clampedX = Math.max(0.05, Math.min(0.95, normX));
+    pendingDropCount += count;
+    pendingDropXSum += clampedX * count;
+    localTotalFed += count;
+    if (!bleConnected) totalFedEl.textContent = localTotalFed;
+    if (navigator.vibrate) navigator.vibrate(12);
+  }
+
+  function flushFeed(now) {
+    if (pendingDropCount <= 0 || now - lastSendMs < 110) return;
+    const count = Math.min(8, pendingDropCount);
+    const avgX = pendingDropXSum / pendingDropCount;
+    pendingDropCount = 0;
+    pendingDropXSum = 0;
+    lastSendMs = now;
+    const xByte = Math.max(0, Math.min(250, Math.round(avgX * 250)));
+    sendBleBytes([xByte, count]);
+  }
+
+  // --- 陀螺仪 & 摇一摇 ---
+  function onOrientation(e) {
+    if (e.gamma === null && e.beta === null) return;
+    sensorHeard = true;
+    const g = Math.max(-85, Math.min(85, e.gamma || 0));
+    const b = e.beta !== null ? e.beta : 60;
+    tiltAngle = (g / 50) * 1.5;
+
+    if (b < 25 && b > -120) {
+      forwardPour = Math.min(1, (25 - b) / 45);
+    } else if (b > 125) {
+      forwardPour = Math.min(1, (b - 125) / 45);
+    } else {
+      forwardPour = 0;
+    }
+    sensorPill.textContent = '陀螺仪运行中';
+    sensorPill.classList.add('active');
+  }
+
+  let lastShakeMs = 0;
+  function onMotion(e) {
+    const acc = e.accelerationIncludingGravity || e.acceleration;
+    if (!acc) return;
+    const mag = Math.abs(acc.x || 0) + Math.abs(acc.y || 0) + Math.abs(acc.z || 0);
+    const now = performance.now();
+    if (mag > 27 && now - lastShakeMs > 360) {
+      lastShakeMs = now;
+      sprinkleBurst(3);
+    }
+  }
+
+  async function enableSensors() {
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' &&
+          typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') {
+          hintText.textContent = '未授予陀螺仪权限，可直接手指拖动瓶子或用滑块倒饲料';
+          return;
+        }
+      }
+      if (typeof DeviceMotionEvent !== 'undefined' &&
+          typeof DeviceMotionEvent.requestPermission === 'function') {
+        try { await DeviceMotionEvent.requestPermission(); } catch (_) {}
+      }
+      window.addEventListener('deviceorientation', onOrientation, true);
+      window.addEventListener('devicemotion', onMotion, true);
+      sensorBtn.textContent = '陀螺仪已开';
+      sensorBtn.classList.add('on');
+      sensorPill.textContent = '陀螺仪就绪';
+      hintText.textContent = '把手机像玻璃饲料瓶一样向左/右或向前倾斜，饲料就会哗啦啦倒进棱镜鱼缸里！';
+    } catch (err) {
+      hintText.textContent = '陀螺仪开启受限，可直接手指拖动瓶子或点「撒一把」';
+    }
+  }
+  sensorBtn.addEventListener('click', enableSensors);
+
+  // 手指拖拽倾斜 & 滑块 & 亮度
+  stage.addEventListener('pointerdown', (e) => {
+    dragActive = true;
+    dragStartX = e.clientX;
+    dragBaseAngle = manualAngle;
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!dragActive) return;
+    const dx = e.clientX - dragStartX;
+    manualAngle = Math.max(-2.1, Math.min(2.1, dragBaseAngle + dx * 0.012));
+    tiltSlider.value = Math.round((manualAngle / 2.1) * 100);
+  });
+  stage.addEventListener('pointerup', () => { dragActive = false; });
+  stage.addEventListener('pointercancel', () => { dragActive = false; });
+
+  tiltSlider.addEventListener('input', () => {
+    manualAngle = (parseFloat(tiltSlider.value) / 100) * 2.1;
+  });
+
+  let blTimer = null;
+  blSlider.addEventListener('input', () => {
+    const val = parseInt(blSlider.value, 10);
+    clearTimeout(blTimer);
+    blTimer = setTimeout(() => sendBleBytes([0xFD, val]), 60);
+  });
+
+  function sprinkleBurst(n = 4) {
+    for (let i = 0; i < n; i++) {
+      const rx = 0.2 + Math.random() * 0.6;
+      falling.push({
+        x: W * rx, y: H * 0.44,
+        vx: (Math.random() - 0.5) * 40,
+        vy: 90 + Math.random() * 80,
+        r: 4.5 + Math.random() * 1.5,
+        sent: true
+      });
+      queueFeed(rx, 1);
+    }
+  }
+  sprinkleBtn.addEventListener('click', () => sprinkleBurst(4));
+  refillBtn.addEventListener('click', initPellets);
+
+  // --- 物理循环与 Canvas 渲染 ---
+  let lastT = performance.now();
+  let pourAccum = 0;
+
+  function tick(now) {
+    const dt = Math.min(0.04, (now - lastT) * 0.001);
+    lastT = now;
+
+    const angle = sensorHeard ? (tiltAngle + manualAngle * 0.5) : manualAngle;
+    const visualAngle = angle + (forwardPour > 0.15 ? (angle >= 0 ? 1 : -1) * forwardPour * 1.15 : 0);
+    anglePill.textContent = `倾角 ${Math.round(visualAngle * 180 / Math.PI)}°`;
+
+    const absA = Math.abs(visualAngle);
+    const pourPower = Math.max(
+      absA > 0.72 ? Math.min(1, (absA - 0.72) / 0.85) : 0,
+      forwardPour > 0.2 ? forwardPour : 0
+    );
+    anglePill.classList.toggle('pouring', pourPower > 0.05);
+
+    const cx = W * 0.5;
+    const cy = H * 0.48;
+    const jarW = Math.min(130, W * 0.38);
+    const jarH = Math.min(185, H * 0.48);
+    const halfW = jarW * 0.5;
+    const halfH = jarH * 0.5;
+    const neckW = jarW * 0.44;
+
+    const grav = 460;
+    const gx = Math.sin(visualAngle) * grav;
+    const gy = Math.cos(visualAngle) * grav;
+
+    for (let i = 0; i < pellets.length; i++) {
+      const p = pellets[i];
+      p.vx += gx * dt;
+      p.vy += gy * dt;
+      p.vx *= 0.975;
+      p.vy *= 0.975;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      if (p.y > halfH - p.r - 4) { p.y = halfH - p.r - 4; p.vy *= -0.25; }
+      if (p.x < -halfW + p.r + 4) { p.x = -halfW + p.r + 4; p.vx *= -0.25; }
+      if (p.x > halfW - p.r - 4)  { p.x = halfW - p.r - 4;  p.vx *= -0.25; }
+      if (p.y < -halfH + 14 && Math.abs(p.x) > neckW * 0.5 - p.r) {
+        p.y = -halfH + 14; p.vy = Math.abs(p.vy) * 0.25;
+      }
+    }
+
+    for (let i = 0; i < pellets.length; i++) {
+      for (let j = i + 1; j < pellets.length; j++) {
+        const a = pellets[i], b = pellets[j];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const minD = a.r + b.r;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 0.01 && d2 < minD * minD) {
+          const d = Math.sqrt(d2);
+          const push = (minD - d) * 0.35;
+          const nx = dx / d, ny = dy / d;
+          a.x -= nx * push; a.y -= ny * push;
+          b.x += nx * push; b.y += ny * push;
+        }
+      }
+    }
+
+    if (pourPower > 0.08) {
+      pourAccum += dt * (2.5 + pourPower * 8.5);
+      while (pourAccum >= 1.0) {
+        pourAccum -= 1.0;
+        const mouthLocalX = (Math.random() - 0.5) * (neckW * 0.65);
+        const mouthLocalY = -halfH - 18;
+        const cosA = Math.cos(visualAngle), sinA = Math.sin(visualAngle);
+        const wx = cx + mouthLocalX * cosA - mouthLocalY * sinA;
+        const wy = cy + mouthLocalX * sinA + mouthLocalY * cosA;
+        falling.push({
+          x: wx, y: wy,
+          vx: Math.sin(visualAngle) * (80 + Math.random() * 50) + (Math.random() - 0.5) * 30,
+          vy: 70 + Math.random() * 60,
+          r: 4.5 + Math.random() * 1.8,
+          sent: false
+        });
+        if (pellets.length > 22) pellets.pop();
+      }
+    } else if (pellets.length < MAX_PELLETS && Math.random() < 0.08) {
+      pellets.push({
+        x: (Math.random() - 0.5) * (jarW * 0.6),
+        y: halfH - 12, vx: 0, vy: -20,
+        r: 4.0 + Math.random() * 2.2, hue: 40 + Math.random() * 14
+      });
+    }
+
+    for (let i = falling.length - 1; i >= 0; i--) {
+      const f = falling[i];
+      f.vy += 580 * dt;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      if (!f.sent && f.y > H * 0.72) {
+        f.sent = true;
+        queueFeed(f.x / W, 1);
+      }
+      if (f.y > H + 20 || f.x < -30 || f.x > W + 30) falling.splice(i, 1);
+    }
+
+    flushFeed(now);
+
+    ctx.clearRect(0, 0, W, H);
+
+    // 底部蓝色水面波浪
+    ctx.save();
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 12) {
+      const y = H - 36 + Math.sin(x * 0.03 + now * 0.004) * 4;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(74, 163, 255, 0.78)';
+    ctx.lineWidth = 2.2;
+    ctx.shadowColor = '#4aa3ff';
+    ctx.shadowBlur = 12;
+    ctx.stroke();
+    ctx.restore();
+
+    // 倾泻而出的金色饲料
+    for (const f of falling) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffd84d';
+      ctx.shadowColor = '#ffaa00';
+      ctx.shadowBlur = 12;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 霓虹玻璃饲料罐
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(visualAngle);
+
+    const grad = ctx.createLinearGradient(-halfW, -halfH, halfW, halfH);
+    grad.addColorStop(0, 'rgba(66, 214, 255, 0.09)');
+    grad.addColorStop(1, 'rgba(255, 216, 77, 0.06)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(-halfW, -halfH + 14, jarW, jarH - 14, 22);
+    ctx.fill();
+
+    for (const p of pellets) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `hsl(${p.hue}, 100%, 62%)`;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.32, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = pourPower > 0.08 ? '#ffd84d' : '#42d6ff';
+    ctx.lineWidth = 2.6;
+    ctx.shadowColor = pourPower > 0.08 ? '#ffaa00' : '#42d6ff';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.moveTo(-neckW * 0.5, -halfH - 14);
+    ctx.lineTo(-neckW * 0.5, -halfH + 8);
+    ctx.quadraticCurveTo(-halfW, -halfH + 12, -halfW, -halfH + 34);
+    ctx.lineTo(-halfW, halfH - 22);
+    ctx.quadraticCurveTo(-halfW, halfH, -halfW + 22, halfH);
+    ctx.lineTo(halfW - 22, halfH);
+    ctx.quadraticCurveTo(halfW, halfH, halfW, halfH - 22);
+    ctx.lineTo(halfW, -halfH + 34);
+    ctx.quadraticCurveTo(halfW, -halfH + 12, neckW * 0.5, -halfH + 8);
+    ctx.lineTo(neckW * 0.5, -halfH - 14);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(0, -halfH - 14, neckW * 0.52, 5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(232, 244, 255, 0.55)';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('FISH FOOD', 0, -halfH + 36);
+
+    ctx.restore();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
