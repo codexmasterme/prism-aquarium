@@ -815,6 +815,70 @@
     const subSteps = 3;
     const sdt = dt / subSteps;
     const cosA = Math.cos(jarAngle), sinA = Math.sin(jarAngle);
+    const cornerR = 22;
+
+    function constrainToJar(p) {
+      // 1. 瓶底直面
+      if (p.y > halfH - p.r - 3) {
+        if (p.vy > 110) playGlassClink(p.vy / 400);
+        p.y = halfH - p.r - 3;
+        p.vx *= 0.92;
+        if (p.vy > 0) p.vy *= -0.18;
+      }
+
+      // 2. 分段瓶壁 + 瓶肩漏斗 + 瓶颈/瓶盖
+      if (p.y >= shoulderBottomY) {
+        const limitX = halfW - p.r - 3;
+        if (p.x < -limitX) { p.x = -limitX; p.vy *= 0.94; if (p.vx < 0) p.vx *= -0.18; }
+        if (p.x >  limitX) { p.x =  limitX; p.vy *= 0.94; if (p.vx > 0) p.vx *= -0.18; }
+
+        // 瓶底左右大圆角约束（半径 cornerR），彻底杜绝圆角处露头
+        const cyCorner = halfH - cornerR;
+        const cxCorner = halfW - cornerR;
+        if (p.y > cyCorner && Math.abs(p.x) > cxCorner) {
+          const signX = p.x >= 0 ? 1 : -1;
+          const dx = p.x - signX * cxCorner;
+          const dy = p.y - cyCorner;
+          const dist = Math.hypot(dx, dy);
+          const maxR = cornerR - p.r - 3;
+          if (dist > maxR && dist > 0.001) {
+            const nx = dx / dist, ny = dy / dist;
+            p.x = signX * cxCorner + nx * maxR;
+            p.y = cyCorner + ny * maxR;
+            const vn = p.vx * nx + p.vy * ny;
+            if (vn > 0) {
+              p.vx -= 1.15 * vn * nx;
+              p.vy -= 1.15 * vn * ny;
+            }
+          }
+        }
+      } else if (p.y >= neckBottomY) {
+        const tFrac = (p.y - neckBottomY) / (shoulderBottomY - neckBottomY);
+        const limitX = (neckHalfW + (halfW - neckHalfW) * tFrac) - p.r - 2.5;
+        if (p.x < -limitX) {
+          const pen = -limitX - p.x;
+          p.x = -limitX;
+          p.y += pen * 0.36;
+          if (p.vx < 0) p.vx *= -0.15;
+        } else if (p.x > limitX) {
+          const pen = p.x - limitX;
+          p.x = limitX;
+          p.y += pen * 0.36;
+          if (p.vx > 0) p.vx *= -0.15;
+        }
+      } else if (p.y >= mouthY) {
+        const limitX = neckHalfW - p.r - 1.5;
+        if (p.x < -limitX) { p.x = -limitX; if (p.vx < 0) p.vx *= -0.12; }
+        if (p.x >  limitX) { p.x =  limitX; if (p.vx > 0) p.vx *= -0.12; }
+        if (!lidOpen && p.y < mouthY + p.r + 2) {
+          p.y = mouthY + p.r + 2;
+          if (p.vy < 0) p.vy *= -0.2;
+        }
+      } else if (!lidOpen) {
+        p.y = mouthY + p.r + 2;
+        p.vy = Math.abs(p.vy) * 0.2;
+      }
+    }
 
     for (let step = 0; step < subSteps; step++) {
       for (let i = pellets.length - 1; i >= 0; i--) {
@@ -826,63 +890,24 @@
         p.x += p.vx * sdt;
         p.y += p.vy * sdt;
 
-        // 1. 瓶底
-        if (p.y > halfH - p.r - 3) {
-          if (p.vy > 110) playGlassClink(p.vy / 400);
-          p.y = halfH - p.r - 3;
-          p.vx *= 0.92; // 瓶底干粮摩擦
-          if (p.vy > 0) p.vy *= -0.18;
+        if (lidOpen && p.y < mouthY) {
+          // 真正越过敞开的瓶口 -> 脱离瓶子自由落体！
+          const wx = cx + p.x * cosA - p.y * sinA;
+          const wy = cy + p.x * sinA + p.y * cosA;
+          const wvx = p.vx * cosA - p.vy * sinA;
+          const wvy = p.vx * sinA + p.vy * cosA;
+          falling.push({
+            x: wx, y: wy, vx: wvx, vy: wvy,
+            r: p.r, type: p.type, age: 0, sent: false
+          });
+          pellets.splice(i, 1);
+          lastMouthDropMs = now;
+          continue;
         }
-
-        // 2. 分段瓶壁 + 瓶肩漏斗 + 瓶颈/瓶盖
-        if (p.y >= shoulderBottomY) {
-          const limitX = halfW - p.r - 3;
-          if (p.x < -limitX) { p.x = -limitX; p.vy *= 0.94; if (p.vx < 0) p.vx *= -0.18; }
-          if (p.x >  limitX) { p.x =  limitX; p.vy *= 0.94; if (p.vx > 0) p.vx *= -0.18; }
-        } else if (p.y >= neckBottomY) {
-          const tFrac = (p.y - neckBottomY) / (shoulderBottomY - neckBottomY);
-          const limitX = (neckHalfW + (halfW - neckHalfW) * tFrac) - p.r - 2;
-          if (p.x < -limitX) {
-            const pen = -limitX - p.x;
-            p.x = -limitX;
-            p.y += pen * 0.36;
-            if (p.vx < 0) p.vx *= -0.15;
-          } else if (p.x > limitX) {
-            const pen = p.x - limitX;
-            p.x = limitX;
-            p.y += pen * 0.36;
-            if (p.vx > 0) p.vx *= -0.15;
-          }
-        } else if (p.y >= mouthY) {
-          const limitX = neckHalfW - p.r - 1;
-          if (p.x < -limitX) { p.x = -limitX; if (p.vx < 0) p.vx *= -0.12; }
-          if (p.x >  limitX) { p.x =  limitX; if (p.vx > 0) p.vx *= -0.12; }
-          // 若瓶盖盖着，在瓶口处封死！
-          if (!lidOpen && p.y < mouthY + p.r + 2) {
-            p.y = mouthY + p.r + 2;
-            if (p.vy < 0) p.vy *= -0.2;
-          }
-        } else {
-          if (!lidOpen) {
-            p.y = mouthY + p.r + 2;
-            p.vy = Math.abs(p.vy) * 0.2;
-          } else {
-            // 真正越过敞开的瓶口 -> 脱离瓶子自由落体！
-            const wx = cx + p.x * cosA - p.y * sinA;
-            const wy = cy + p.x * sinA + p.y * cosA;
-            const wvx = p.vx * cosA - p.vy * sinA;
-            const wvy = p.vx * sinA + p.vy * cosA;
-            falling.push({
-              x: wx, y: wy, vx: wvx, vy: wvy,
-              r: p.r, type: p.type, age: 0, sent: false
-            });
-            pellets.splice(i, 1);
-            lastMouthDropMs = now;
-          }
-        }
+        constrainToJar(p);
       }
 
-      // PBD 粒子位置约束 + 颗粒间轻微切向摩擦（更像干粮颗粒）
+      // PBD 粒子位置约束 + 颗粒间轻微切向摩擦
       for (let i = 0; i < pellets.length; i++) {
         for (let j = i + 1; j < pellets.length; j++) {
           const a = pellets[i], b = pellets[j];
@@ -895,13 +920,17 @@
             const nx = dx / d, ny = dy / d;
             a.x -= nx * push; a.y -= ny * push;
             b.x += nx * push; b.y += ny * push;
-            // 轻微速度阻尼模拟颗粒摩擦
             const dvx = (b.vx - a.vx) * 0.04;
             const dvy = (b.vy - a.vy) * 0.04;
             a.vx += dvx; a.vy += dvy;
             b.vx -= dvx; b.vy -= dvy;
           }
         }
+      }
+
+      // 推挤后再强制贴合一次瓶壁与圆角，确保 100% 不挤出瓶外！
+      for (let i = 0; i < pellets.length; i++) {
+        constrainToJar(pellets[i]);
       }
     }
 
@@ -967,16 +996,33 @@
     ctx.translate(cx, cy);
     ctx.rotate(jarAngle);
 
-    // 瓶内淡光渐变
+    // 瓶身路径复用（先裁剪绘制内部渐变与颗粒，绝不溢出玻璃边界，再描发光轮廓）
+    function traceJarPath() {
+      ctx.beginPath();
+      ctx.moveTo(-neckHalfW, mouthY);
+      ctx.lineTo(-neckHalfW, neckBottomY);
+      ctx.quadraticCurveTo(-halfW, neckBottomY + 4, -halfW, shoulderBottomY);
+      ctx.lineTo(-halfW, halfH - cornerR);
+      ctx.quadraticCurveTo(-halfW, halfH, -halfW + cornerR, halfH);
+      ctx.lineTo(halfW - cornerR, halfH);
+      ctx.quadraticCurveTo(halfW, halfH, halfW, halfH - cornerR);
+      ctx.lineTo(halfW, shoulderBottomY);
+      ctx.quadraticCurveTo(halfW, neckBottomY + 4, neckHalfW, neckBottomY);
+      ctx.lineTo(neckHalfW, mouthY);
+    }
+
+    // 裁剪到玻璃瓶内部区域，绘制微光背景与瓶内饲料颗粒
+    ctx.save();
+    traceJarPath();
+    ctx.closePath();
+    ctx.clip();
+
     const grad = ctx.createLinearGradient(-halfW, -halfH, halfW, halfH);
     grad.addColorStop(0, 'rgba(66, 214, 255, 0.08)');
     grad.addColorStop(1, 'rgba(255, 216, 77, 0.05)');
     ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.roundRect(-halfW, neckBottomY + 6, jarW, halfH - neckBottomY - 6, 22);
-    ctx.fill();
+    ctx.fillRect(-halfW - 2, mouthY - 2, jarW + 4, halfH - mouthY + 4);
 
-    // 瓶内饲料颗粒
     for (const p of pellets) {
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
@@ -987,23 +1033,14 @@
       ctx.fillStyle = 'rgba(255,255,255,0.65)';
       ctx.fill();
     }
+    ctx.restore();
 
     // 瓶身轮廓
     ctx.strokeStyle = isPouring ? curPreset.fill : '#42d6ff';
     ctx.lineWidth = 2.6;
     ctx.shadowColor = isPouring ? curPreset.glow : '#42d6ff';
     ctx.shadowBlur = 14;
-    ctx.beginPath();
-    ctx.moveTo(-neckHalfW, mouthY);
-    ctx.lineTo(-neckHalfW, neckBottomY);
-    ctx.quadraticCurveTo(-halfW, neckBottomY + 4, -halfW, shoulderBottomY);
-    ctx.lineTo(-halfW, halfH - 22);
-    ctx.quadraticCurveTo(-halfW, halfH, -halfW + 22, halfH);
-    ctx.lineTo(halfW - 22, halfH);
-    ctx.quadraticCurveTo(halfW, halfH, halfW, halfH - 22);
-    ctx.lineTo(halfW, shoulderBottomY);
-    ctx.quadraticCurveTo(halfW, neckBottomY + 4, neckHalfW, neckBottomY);
-    ctx.lineTo(neckHalfW, mouthY);
+    traceJarPath();
     ctx.stroke();
 
     // 瓶口环
