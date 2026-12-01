@@ -271,9 +271,9 @@
 
 <script>
 (() => {
-  const SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
-  const FEED_UUID    = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
-  const STATUS_UUID  = '1c95d5e3-d8f7-413a-bf3d-7a2e5d7be87e';
+  const SERVICE_UUID = 0xFFE0;
+  const FEED_UUID    = 0xFFE1;
+  const STATUS_UUID  = 0xFFE2;
 
   const FOOD_PRESETS = [
     { name: '金色鱼粮', label: 'GOLD PELLETS', hueMin: 40, hueMax: 54, glow: '#ffaa00', fill: '#ffd84d', rMin: 4.1, rMax: 5.8 },
@@ -475,13 +475,14 @@
     try {
       connText.textContent = '搜索 Prism-Aquarium...';
       bleDevice = await navigator.bluetooth.requestDevice({
-        filters: [{ name: 'Prism-Aquarium' }, { services: [SERVICE_UUID] }],
+        filters: [{ namePrefix: 'Prism' }, { services: [SERVICE_UUID] }],
         optionalServices: [SERVICE_UUID]
       });
       bleDevice.addEventListener('gattserverdisconnected', () => {
         setConnectedUI(false, '蓝牙已断开 · 点击重连');
         feedChar = null; statusChar = null; bleQueue.length = 0;
       });
+      connText.textContent = '正在建立 GATT 连接...';
       const server = await bleDevice.gatt.connect();
       const service = await server.getPrimaryService(SERVICE_UUID);
       feedChar = await service.getCharacteristic(FEED_UUID);
@@ -507,10 +508,13 @@
       showToast('✨ 已连接分光棱镜鱼缸！');
       if (navigator.vibrate) navigator.vibrate([18, 35, 18]);
     } catch (err) {
+      const msg = (err && err.message) ? err.message : String(err);
       if (err && err.name === 'NotFoundError') {
-        setConnectedUI(false, '未选择设备 · 请确认棱镜已通电');
+        setConnectedUI(false, '未选中设备 · 请勿在系统蓝牙中先配对');
+        showToast('提示：直接在网页里选 Prism-Aquarium，不要先在系统蓝牙里连接');
       } else {
-        setConnectedUI(false, '连接失败，请重试');
+        setConnectedUI(false, '连接出错：' + msg.slice(0, 26));
+        showToast('BLE错误: ' + msg);
       }
     }
   }
