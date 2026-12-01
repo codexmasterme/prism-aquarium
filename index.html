@@ -272,8 +272,7 @@
 <script>
 (() => {
   const SERVICE_UUID = 0xAB10;
-  const FEED_UUID    = 0xAB11;
-  const STATUS_UUID  = 0xAB12;
+  const IO_UUID      = 0xAB11;
 
   const FOOD_PRESETS = [
     { name: '金色鱼粮', label: 'GOLD PELLETS', hueMin: 40, hueMax: 54, glow: '#ffaa00', fill: '#ffd84d', rMin: 4.1, rMax: 5.8 },
@@ -485,25 +484,29 @@
       connText.textContent = '正在建立 GATT 连接...';
       const server = await bleDevice.gatt.connect();
       const service = await server.getPrimaryService(SERVICE_UUID);
-      feedChar = await service.getCharacteristic(FEED_UUID);
-      statusChar = await service.getCharacteristic(STATUS_UUID);
-      await statusChar.startNotifications();
-      statusChar.addEventListener('characteristicvaluechanged', (ev) => {
-        const dv = ev.target.value;
-        if (dv.byteLength >= 3) {
-          inTankEl.textContent = dv.getUint8(0);
-          totalFedEl.textContent = dv.getUint8(1) | (dv.getUint8(2) << 8);
-        }
-        if (dv.byteLength >= 5) {
-          const eaterId = dv.getUint8(3);
-          const seq = dv.getUint8(4);
-          if (lastEatSeq !== -1 && seq !== lastEatSeq && EATER_NAMES[eaterId]) {
-            showToast(EATER_NAMES[eaterId]);
-            playEatChime();
+      feedChar = await service.getCharacteristic(IO_UUID);
+      statusChar = feedChar;
+      try {
+        await statusChar.startNotifications();
+        statusChar.addEventListener('characteristicvaluechanged', (ev) => {
+          const dv = ev.target.value;
+          if (dv.byteLength >= 3) {
+            inTankEl.textContent = dv.getUint8(0);
+            totalFedEl.textContent = dv.getUint8(1) | (dv.getUint8(2) << 8);
           }
-          lastEatSeq = seq;
-        }
-      });
+          if (dv.byteLength >= 5) {
+            const eaterId = dv.getUint8(3);
+            const seq = dv.getUint8(4);
+            if (lastEatSeq !== -1 && seq !== lastEatSeq && EATER_NAMES[eaterId]) {
+              showToast(EATER_NAMES[eaterId]);
+              playEatChime();
+            }
+            lastEatSeq = seq;
+          }
+        });
+      } catch (ne) {
+        console.warn('Notify optional err:', ne);
+      }
       setConnectedUI(true, 'BLE 已连接 · 倾斜或轻抖倒料');
       showToast('✨ 已连接分光棱镜鱼缸！');
       if (navigator.vibrate) navigator.vibrate([18, 35, 18]);
