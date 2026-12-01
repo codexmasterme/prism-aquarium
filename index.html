@@ -304,17 +304,17 @@
 
   const pellets = [];
   const falling = [];
-  const MAX_PELLETS = 65;
+  const MAX_PELLETS = 85;
 
   function initPellets() {
     pellets.length = 0;
     for (let i = 0; i < MAX_PELLETS; i++) {
       pellets.push({
-        x: (Math.random() - 0.5) * 90,
-        y: 10 + Math.random() * 80,
+        x: (Math.random() - 0.5) * 96,
+        y: -15 + Math.random() * 98,
         vx: (Math.random() - 0.5) * 10,
         vy: 0,
-        r: 4.0 + Math.random() * 2.2,
+        r: 4.2 + Math.random() * 2.0,
         hue: 40 + Math.random() * 14
       });
     }
@@ -447,12 +447,12 @@
   sprinkleBtn.addEventListener('click', () => sprinkleBurst(4));
   refillBtn.addEventListener('click', initPellets);
 
-  // --- 物理循环与 Canvas 渲染 ---
+  // --- 物理循环与 Canvas 渲染 (100% 真实瓶内滑落 -> 瓶口倒出物理) ---
   let lastT = performance.now();
-  let pourAccum = 0;
+  let lastMouthDropMs = 0;
 
   function tick(now) {
-    const dt = Math.min(0.04, (now - lastT) * 0.001);
+    const dt = Math.min(0.035, (now - lastT) * 0.001);
     lastT = now;
 
     // 平滑更新屏幕坐标系中的“现实世界垂直向下”向量
@@ -468,95 +468,128 @@
       worldDownY = 1;
     }
 
-    // 陀螺仪模式：手机本身就是玻璃瓶，瓶身固定正对屏幕，重力按现实垂直向下作用！
-    // 手动拖拽/滑块模式：瓶身在屏幕内旋转 manualAngle，重力指向屏幕正下方。
+    // 陀螺仪模式：手机本身就是玻璃瓶，瓶身固定正对屏幕，重力按现实垂直向下作用
+    // 手动拖拽/滑块模式：瓶身在屏幕内旋转 manualAngle，重力指向屏幕正下方
     const jarAngle = sensorHeard ? 0 : manualAngle;
     const tiltRad = sensorHeard ? Math.atan2(worldDownX, worldDownY) : manualAngle;
     const deg = Math.round(tiltRad * 180 / Math.PI);
     anglePill.textContent = `倾角 ${deg}°`;
 
-    // 倾斜超过 55° (~0.96 rad) 开始缓缓倒料，超过 95° 畅快倾泻
-    const absA = Math.abs(tiltRad);
-    const pourPower = absA > 0.96 ? Math.min(1, (absA - 0.96) / 0.85) : 0;
-    anglePill.classList.toggle('pouring', pourPower > 0.05);
-
     const cx = W * 0.5;
-    const cy = H * 0.48;
-    const jarW = Math.min(130, W * 0.38);
-    const jarH = Math.min(185, H * 0.48);
+    const cy = H * 0.47;
+    const jarW = Math.min(132, W * 0.39);
+    const jarH = Math.min(186, H * 0.48);
     const halfW = jarW * 0.5;
     const halfH = jarH * 0.5;
-    const neckW = jarW * 0.44;
+    const neckHalfW = jarW * 0.24; // 瓶口半径，略宽让粒子顺畅滑出
+    const shoulderBottomY = -halfH + 34;
+    const neckBottomY = -halfH + 8;
+    const mouthY = -halfH - 14;
 
-    // 瓶内局部坐标系重力：统一等价于 (sin(tiltRad), cos(tiltRad)) * grav
-    const grav = 480;
+    // 瓶内局部坐标系重力
+    const grav = 540;
     const gx = Math.sin(tiltRad) * grav;
     const gy = Math.cos(tiltRad) * grav;
 
-    // 瓶外（屏幕坐标系）重力：陀螺仪模式下严格沿现实世界垂直向下 (worldDownX, worldDownY)！
-    const fallGx = sensorHeard ? (worldDownX * 620) : 0;
-    const fallGy = sensorHeard ? (worldDownY * 620) : 620;
+    // 瓶外（屏幕坐标系）重力：严格沿现实世界垂直向下
+    const fallGx = sensorHeard ? (worldDownX * 640) : 0;
+    const fallGy = sensorHeard ? (worldDownY * 640) : 640;
 
-    for (let i = 0; i < pellets.length; i++) {
-      const p = pellets[i];
-      p.vx += gx * dt;
-      p.vy += gy * dt;
-      p.vx *= 0.975;
-      p.vy *= 0.975;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
+    // 2 子步物理积分，让堆叠和沿瓶肩滑入瓶口更稳定流畅
+    const subSteps = 2;
+    const sdt = dt / subSteps;
+    const cosA = Math.cos(jarAngle), sinA = Math.sin(jarAngle);
 
-      if (p.y > halfH - p.r - 4) { p.y = halfH - p.r - 4; p.vy *= -0.25; }
-      if (p.x < -halfW + p.r + 4) { p.x = -halfW + p.r + 4; p.vx *= -0.25; }
-      if (p.x > halfW - p.r - 4)  { p.x = halfW - p.r - 4;  p.vx *= -0.25; }
-      if (p.y < -halfH + 14 && Math.abs(p.x) > neckW * 0.5 - p.r) {
-        p.y = -halfH + 14; p.vy = Math.abs(p.vy) * 0.25;
+    for (let step = 0; step < subSteps; step++) {
+      for (let i = pellets.length - 1; i >= 0; i--) {
+        const p = pellets[i];
+        p.vx += gx * sdt;
+        p.vy += gy * sdt;
+        p.vx *= 0.985;
+        p.vy *= 0.985;
+        p.x += p.vx * sdt;
+        p.y += p.vy * sdt;
+
+        // 1. 瓶底碰撞
+        if (p.y > halfH - p.r - 3) {
+          p.y = halfH - p.r - 3;
+          if (p.vy > 0) p.vy *= -0.2;
+        }
+
+        // 2. 分段瓶壁 + 瓶肩斜坡 + 瓶颈真实几何碰撞
+        if (p.y >= shoulderBottomY) {
+          // 瓶身直壁
+          const limitX = halfW - p.r - 3;
+          if (p.x < -limitX) { p.x = -limitX; if (p.vx < 0) p.vx *= -0.2; }
+          if (p.x >  limitX) { p.x =  limitX; if (p.vx > 0) p.vx *= -0.2; }
+        } else if (p.y >= neckBottomY) {
+          // 瓶肩斜坡：宽度随 y 线性收窄，把粒子自然引导进瓶口
+          const tFrac = (p.y - neckBottomY) / (shoulderBottomY - neckBottomY); // 0(瓶颈) .. 1(瓶身)
+          const limitX = (neckHalfW + (halfW - neckHalfW) * tFrac) - p.r - 2;
+          if (p.x < -limitX) {
+            const pen = -limitX - p.x;
+            p.x = -limitX;
+            p.y += pen * 0.35; // 斜坡法向引导
+            if (p.vx < 0) p.vx *= -0.15;
+          } else if (p.x > limitX) {
+            const pen = p.x - limitX;
+            p.x = limitX;
+            p.y += pen * 0.35;
+            if (p.vx > 0) p.vx *= -0.15;
+          }
+        } else if (p.y >= mouthY) {
+          // 瓶颈通道：顶部敞开，仅约束左右壁
+          const limitX = neckHalfW - p.r - 1;
+          if (p.x < -limitX) { p.x = -limitX; if (p.vx < 0) p.vx *= -0.15; }
+          if (p.x >  limitX) { p.x =  limitX; if (p.vx > 0) p.vx *= -0.15; }
+        } else {
+          // 真正越过瓶口！把这颗粒子移交到瓶外自由落体列表
+          const wx = cx + p.x * cosA - p.y * sinA;
+          const wy = cy + p.x * sinA + p.y * cosA;
+          const wvx = p.vx * cosA - p.vy * sinA;
+          const wvy = p.vx * sinA + p.vy * cosA;
+          falling.push({
+            x: wx, y: wy,
+            vx: wvx, vy: wvy,
+            r: p.r,
+            age: 0,
+            sent: false
+          });
+          pellets.splice(i, 1);
+          lastMouthDropMs = now;
+        }
       }
-    }
 
-    for (let i = 0; i < pellets.length; i++) {
-      for (let j = i + 1; j < pellets.length; j++) {
-        const a = pellets[i], b = pellets[j];
-        const dx = b.x - a.x, dy = b.y - a.y;
-        const minD = a.r + b.r;
-        const d2 = dx * dx + dy * dy;
-        if (d2 > 0.01 && d2 < minD * minD) {
-          const d = Math.sqrt(d2);
-          const push = (minD - d) * 0.35;
-          const nx = dx / d, ny = dy / d;
-          a.x -= nx * push; a.y -= ny * push;
-          b.x += nx * push; b.y += ny * push;
+      // 粒子间相互推挤（真实堆积与流动感）
+      for (let i = 0; i < pellets.length; i++) {
+        for (let j = i + 1; j < pellets.length; j++) {
+          const a = pellets[i], b = pellets[j];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const minD = a.r + b.r;
+          const d2 = dx * dx + dy * dy;
+          if (d2 > 0.001 && d2 < minD * minD) {
+            const d = Math.sqrt(d2);
+            const push = (minD - d) * 0.42;
+            const nx = dx / d, ny = dy / d;
+            a.x -= nx * push; a.y -= ny * push;
+            b.x += nx * push; b.y += ny * push;
+          }
         }
       }
     }
 
-    if (pourPower > 0.08) {
-      pourAccum += dt * (2.5 + pourPower * 8.5);
-      while (pourAccum >= 1.0) {
-        pourAccum -= 1.0;
-        const mouthLocalX = (Math.random() - 0.5) * (neckW * 0.65);
-        const mouthLocalY = -halfH - 18;
-        const cosA = Math.cos(jarAngle), sinA = Math.sin(jarAngle);
-        const wx = cx + mouthLocalX * cosA - mouthLocalY * sinA;
-        const wy = cy + mouthLocalX * sinA + mouthLocalY * cosA;
-        // 沿现实世界垂直向下方向倾泻出瓶口
-        const dirX = sensorHeard ? worldDownX : Math.sin(jarAngle) * 0.5;
-        const dirY = sensorHeard ? worldDownY : 1.0;
-        falling.push({
-          x: wx, y: wy,
-          vx: dirX * (95 + Math.random() * 55) + (Math.random() - 0.5) * 28,
-          vy: dirY * (95 + Math.random() * 55) + (Math.random() - 0.5) * 28,
-          r: 4.5 + Math.random() * 1.8,
-          age: 0,
-          sent: false
-        });
-        if (pellets.length > 22) pellets.pop();
-      }
-    } else if (pellets.length < MAX_PELLETS && Math.random() < 0.08) {
+    const isPouring = (now - lastMouthDropMs) < 300;
+    anglePill.classList.toggle('pouring', isPouring);
+
+    // 瓶子竖直放正时，缓慢从瓶底自动补满，方便连续玩
+    if (Math.abs(tiltRad) < 0.65 && pellets.length < MAX_PELLETS && Math.random() < 0.14) {
       pellets.push({
-        x: (Math.random() - 0.5) * (jarW * 0.6),
-        y: halfH - 12, vx: 0, vy: -20,
-        r: 4.0 + Math.random() * 2.2, hue: 40 + Math.random() * 14
+        x: (Math.random() - 0.5) * (jarW * 0.55),
+        y: halfH - 12,
+        vx: (Math.random() - 0.5) * 20,
+        vy: -25,
+        r: 4.2 + Math.random() * 2.0,
+        hue: 40 + Math.random() * 14
       });
     }
 
@@ -568,9 +601,8 @@
       f.x += f.vx * dt;
       f.y += f.vy * dt;
       const outOfBounds = (f.x < -12 || f.x > W + 12 || f.y < -12 || f.y > H + 12);
-      if (!f.sent && (outOfBounds || f.age > 0.42)) {
+      if (!f.sent && (outOfBounds || f.age > 0.38)) {
         f.sent = true;
-        // 根据倒出方向映射落入棱镜的水平位置
         const normX = Math.max(0.1, Math.min(0.9, f.x / W));
         queueFeed(normX, 1);
       }
@@ -581,17 +613,17 @@
 
     ctx.clearRect(0, 0, W, H);
 
-    // 底部蓝色水面波浪（仅在非倒扣时作为视觉参考）
+    // 底部蓝色水面波浪
     ctx.save();
     ctx.beginPath();
     for (let x = 0; x <= W; x += 12) {
-      const y = H - 36 + Math.sin(x * 0.03 + now * 0.004) * 4;
+      const y = H - 10 + Math.sin(x * 0.03 + now * 0.004) * 3;
       if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = 'rgba(74, 163, 255, 0.78)';
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = 'rgba(74, 163, 255, 0.72)';
+    ctx.lineWidth = 2.0;
     ctx.shadowColor = '#4aa3ff';
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 10;
     ctx.stroke();
     ctx.restore();
 
@@ -631,25 +663,25 @@
       ctx.fill();
     }
 
-    ctx.strokeStyle = pourPower > 0.08 ? '#ffd84d' : '#42d6ff';
+    ctx.strokeStyle = isPouring ? '#ffd84d' : '#42d6ff';
     ctx.lineWidth = 2.6;
-    ctx.shadowColor = pourPower > 0.08 ? '#ffaa00' : '#42d6ff';
+    ctx.shadowColor = isPouring ? '#ffaa00' : '#42d6ff';
     ctx.shadowBlur = 14;
     ctx.beginPath();
-    ctx.moveTo(-neckW * 0.5, -halfH - 14);
-    ctx.lineTo(-neckW * 0.5, -halfH + 8);
-    ctx.quadraticCurveTo(-halfW, -halfH + 12, -halfW, -halfH + 34);
+    ctx.moveTo(-neckHalfW, mouthY);
+    ctx.lineTo(-neckHalfW, neckBottomY);
+    ctx.quadraticCurveTo(-halfW, neckBottomY + 4, -halfW, shoulderBottomY);
     ctx.lineTo(-halfW, halfH - 22);
     ctx.quadraticCurveTo(-halfW, halfH, -halfW + 22, halfH);
     ctx.lineTo(halfW - 22, halfH);
     ctx.quadraticCurveTo(halfW, halfH, halfW, halfH - 22);
-    ctx.lineTo(halfW, -halfH + 34);
-    ctx.quadraticCurveTo(halfW, -halfH + 12, neckW * 0.5, -halfH + 8);
-    ctx.lineTo(neckW * 0.5, -halfH - 14);
+    ctx.lineTo(halfW, shoulderBottomY);
+    ctx.quadraticCurveTo(halfW, neckBottomY + 4, neckHalfW, neckBottomY);
+    ctx.lineTo(neckHalfW, mouthY);
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.ellipse(0, -halfH - 14, neckW * 0.52, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, mouthY, neckHalfW * 1.04, 5, 0, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.shadowBlur = 0;
