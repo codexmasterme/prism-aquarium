@@ -473,9 +473,9 @@
       return;
     }
     try {
-      connText.textContent = '搜索 Prism-Aquarium...';
+      connText.textContent = '搜索附近蓝牙设备...';
       bleDevice = await navigator.bluetooth.requestDevice({
-        filters: [{ namePrefix: 'Prism' }, { services: [SERVICE_UUID] }],
+        acceptAllDevices: true,
         optionalServices: [SERVICE_UUID]
       });
       bleDevice.addEventListener('gattserverdisconnected', () => {
@@ -508,14 +508,10 @@
       showToast('✨ 已连接分光棱镜鱼缸！');
       if (navigator.vibrate) navigator.vibrate([18, 35, 18]);
     } catch (err) {
+      const name = (err && err.name) ? err.name : 'Error';
       const msg = (err && err.message) ? err.message : String(err);
-      if (err && err.name === 'NotFoundError') {
-        setConnectedUI(false, '未选中设备 · 请勿在系统蓝牙中先配对');
-        showToast('提示：直接在网页里选 Prism-Aquarium，不要先在系统蓝牙里连接');
-      } else {
-        setConnectedUI(false, '连接出错：' + msg.slice(0, 26));
-        showToast('BLE错误: ' + msg);
-      }
+      setConnectedUI(false, `${name}: ${msg.slice(0, 28)}`);
+      showToast(`${name}: ${msg}`);
     }
   }
   bleBtn.addEventListener('click', connectBLE);
