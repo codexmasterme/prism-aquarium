@@ -288,8 +288,9 @@
 
   // --- 传感器与投喂状态 ---
   let sensorHeard = false;
-  let tiltAngle = 0;
-  let forwardPour = 0;
+  let targetTiltAngle = 0;  // 真实 1:1 物理倾角 (rad)
+  let tiltAngle = 0;        // 平滑后的当前倾角 (rad)
+  let forwardPour = 0;      // 手机向前俯倾倒料强度 (0..1)
   let manualAngle = 0;
   let dragActive = false;
   let dragStartX = 0;
@@ -339,18 +340,26 @@
     sendBleBytes([xByte, count]);
   }
 
-  // --- 陀螺仪 & 摇一摇 ---
+  // --- 陀螺仪 & 摇一摇 (严格 1:1 真实物理角度映射) ---
   function onOrientation(e) {
     if (e.gamma === null && e.beta === null) return;
     sensorHeard = true;
-    const g = Math.max(-85, Math.min(85, e.gamma || 0));
+    const g = Math.max(-90, Math.min(90, e.gamma || 0));
     const b = e.beta !== null ? e.beta : 60;
-    tiltAngle = (g / 50) * 1.5;
 
-    if (b < 25 && b > -120) {
-      forwardPour = Math.min(1, (25 - b) / 45);
-    } else if (b > 125) {
-      forwardPour = Math.min(1, (b - 125) / 45);
+    // 严格 1:1 弧度转换：手机倾斜 45°，瓶子精确倾斜 45°
+    // 当手机继续翻转超过 90°（屏幕朝下或倒扣）时，结合 beta 延展到 ±145°
+    let deg = g;
+    if (b < -15 && b > -165) {
+      // 手机向前倒扣超过水平面
+      const sign = (g >= 0) ? 1 : -1;
+      deg = sign * Math.min(145, Math.max(Math.abs(g), 90 + Math.min(55, (-15 - b))));
+    }
+    targetTiltAngle = deg * (Math.PI / 180);
+
+    // 仅当明显向前俯倾（几乎水平朝下）时才触发额外前倾倒料
+    if (b < 10 && b > -140) {
+      forwardPour = Math.min(1, (10 - b) / 45);
     } else {
       forwardPour = 0;
     }
@@ -447,14 +456,19 @@
     const dt = Math.min(0.04, (now - lastT) * 0.001);
     lastT = now;
 
-    const angle = sensorHeard ? (tiltAngle + manualAngle * 0.5) : manualAngle;
-    const visualAngle = angle + (forwardPour > 0.15 ? (angle >= 0 ? 1 : -1) * forwardPour * 1.15 : 0);
-    anglePill.textContent = `倾角 ${Math.round(visualAngle * 180 / Math.PI)}°`;
+    // 传感器平滑滤波，消除手抖
+    tiltAngle += (targetTiltAngle - tiltAngle) * Math.min(1, dt * 12);
 
+    // 严格 1:1 真实倾角显示（不额外放大角度）
+    const visualAngle = sensorHeard ? (tiltAngle + manualAngle * 0.5) : manualAngle;
+    const deg = Math.round(visualAngle * 180 / Math.PI);
+    anglePill.textContent = `倾角 ${deg}°`;
+
+    // 倾斜超过 50° (~0.87 rad) 开始倒出饲料，到 95°+ 畅快倾倒
     const absA = Math.abs(visualAngle);
     const pourPower = Math.max(
-      absA > 0.72 ? Math.min(1, (absA - 0.72) / 0.85) : 0,
-      forwardPour > 0.2 ? forwardPour : 0
+      absA > 0.87 ? Math.min(1, (absA - 0.87) / 0.85) : 0,
+      forwardPour > 0.25 ? forwardPour : 0
     );
     anglePill.classList.toggle('pouring', pourPower > 0.05);
 
