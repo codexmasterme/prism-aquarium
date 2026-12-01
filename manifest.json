@@ -1,0 +1,18 @@
+{
+  "name": "棱镜霓虹鱼缸",
+  "short_name": "棱镜鱼缸",
+  "description": "ESP32-S3 分光棱镜霓虹鱼缸 · 蓝牙体感玻璃饲料罐",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#040812",
+  "theme_color": "#040812",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

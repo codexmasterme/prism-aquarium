@@ -4,12 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#040812">
-<title>棱镜鱼缸 · 蓝牙体感倒饲料</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>棱镜霓虹鱼缸 · 体感玻璃饲料罐</title>
 <style>
   :root {
     --bg: #040812;
-    --card: rgba(12, 24, 48, 0.76);
-    --border: rgba(74, 163, 255, 0.28);
+    --card: rgba(11, 22, 44, 0.78);
+    --border: rgba(74, 163, 255, 0.25);
     --cyan: #42d6ff;
     --blue: #4aa3ff;
     --gold: #ffd84d;
@@ -21,41 +25,58 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
     margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-    background: radial-gradient(circle at 50% 18%, #0b1936 0%, #040812 74%);
+    background: radial-gradient(circle at 50% 18%, #0b1a38 0%, #040812 74%);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
   }
   .app {
     display: flex; flex-direction: column; height: 100%;
-    padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+    padding: max(10px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
     gap: 10px;
     max-width: 520px; margin: 0 auto;
+    position: relative;
   }
-  .header {
+
+  /* 顶部精简状态胶囊 */
+  .topbar {
     display: flex; align-items: center; justify-content: space-between;
     background: var(--card); border: 1px solid var(--border);
-    border-radius: 16px; padding: 10px 14px;
+    border-radius: 16px; padding: 9px 12px;
     backdrop-filter: blur(12px);
+    gap: 8px;
   }
-  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 9px; min-width: 0; cursor: pointer; }
   .dot {
-    width: 10px; height: 10px; border-radius: 50%;
+    width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
     background: #ff5c6c; box-shadow: 0 0 10px #ff5c6c;
     transition: background .25s, box-shadow .25s;
   }
   .dot.on { background: var(--green); box-shadow: 0 0 12px var(--green); }
-  .title { font-size: 15px; font-weight: 700; letter-spacing: .5px; }
-  .sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
-  .stats { display: flex; gap: 14px; text-align: right; }
-  .stat-val { font-size: 16px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
-  .stat-lbl { font-size: 10px; color: var(--muted); }
+  .title { font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+  .top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .mini-stat {
+    display: flex; align-items: baseline; gap: 3px;
+    background: rgba(6, 14, 28, 0.7); border: 1px solid rgba(74, 163, 255, 0.2);
+    border-radius: 10px; padding: 4px 8px; font-size: 11px; color: var(--muted);
+  }
+  .mini-stat b { color: var(--gold); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 11px; border: 1px solid var(--border);
+    background: rgba(16, 34, 66, 0.72); color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; cursor: pointer; padding: 0; flex: none;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+
+  /* 中央超大交互画布 */
   .stage-wrap {
     position: relative; flex: 1; min-height: 0;
-    border-radius: 22px; overflow: hidden;
-    border: 1px solid rgba(74, 163, 255, 0.24);
-    background: radial-gradient(circle at 50% 50%, rgba(18, 42, 84, 0.35), rgba(3, 6, 14, 0.94));
-    box-shadow: inset 0 0 42px rgba(0, 120, 255, 0.08);
+    border-radius: 24px; overflow: hidden;
+    border: 1px solid rgba(74, 163, 255, 0.22);
+    background: radial-gradient(circle at 50% 48%, rgba(18, 44, 88, 0.34), rgba(3, 6, 14, 0.95));
+    box-shadow: inset 0 0 46px rgba(0, 120, 255, 0.08);
     touch-action: none;
   }
   canvas { display: block; width: 100%; height: 100%; }
@@ -67,108 +88,184 @@
   }
   .pill {
     font-size: 11px; padding: 5px 10px; border-radius: 999px;
-    background: rgba(6, 14, 28, 0.76); border: 1px solid rgba(100, 180, 255, 0.25);
-    color: var(--cyan);
+    background: rgba(6, 14, 28, 0.78); border: 1px solid rgba(100, 180, 255, 0.25);
+    color: var(--cyan); backdrop-filter: blur(6px);
   }
   .pill.active { color: var(--green); border-color: rgba(70, 255, 185, 0.45); }
-  .pill.pouring { color: var(--gold); border-color: rgba(255, 216, 77, 0.7); box-shadow: 0 0 12px rgba(255, 216, 77, 0.28); }
+  .pill.pouring { color: var(--gold); border-color: rgba(255, 216, 77, 0.75); box-shadow: 0 0 12px rgba(255, 216, 77, 0.28); }
 
-  .pour-hint {
-    position: absolute; bottom: 14px; left: 0; right: 0; text-align: center;
-    font-size: 12px; color: rgba(210, 232, 255, 0.78);
-    pointer-events: none; padding: 0 16px; line-height: 1.45;
+  /* 吃食实时回执冒泡提示 */
+  .eat-toast {
+    position: absolute; top: 48px; left: 50%; transform: translateX(-50%) translateY(-8px);
+    opacity: 0; pointer-events: none;
+    background: rgba(12, 30, 58, 0.9); border: 1px solid rgba(70, 255, 185, 0.5);
+    color: #eafff5; font-size: 12.5px; font-weight: 700;
+    padding: 6px 14px; border-radius: 999px; white-space: nowrap;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45), 0 0 14px rgba(70, 255, 185, 0.25);
+    transition: opacity .22s ease, transform .22s ease;
+  }
+  .eat-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* 饲料种类切换胶囊 */
+  .food-tabs {
+    position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 6px; padding: 4px;
+    background: rgba(6, 14, 28, 0.78); border: 1px solid rgba(74, 163, 255, 0.24);
+    border-radius: 999px; backdrop-filter: blur(8px);
+  }
+  .food-tab {
+    border: none; border-radius: 999px; padding: 6px 11px;
+    font-size: 11.5px; font-weight: 700; color: var(--muted);
+    background: transparent; cursor: pointer; white-space: nowrap;
+    transition: background .18s, color .18s;
+  }
+  .food-tab.active[data-type="0"] { background: rgba(255, 216, 77, 0.22); color: #ffd84d; }
+  .food-tab.active[data-type="1"] { background: rgba(85, 255, 136, 0.2);  color: #55ff88; }
+  .food-tab.active[data-type="2"] { background: rgba(102, 232, 255, 0.2); color: #66e8ff; }
+
+  /* 底部极简操作栏（留足安全边距，避开系统角标） */
+  .dock {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 0 2px;
+  }
+  .btn-row { display: flex; gap: 8px; }
+  .act-btn {
+    flex: 1; border: none; border-radius: 14px; padding: 12px 8px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: transform .08s, box-shadow .2s, background .2s;
+    color: #03101f; white-space: nowrap;
+  }
+  .act-btn:active { transform: scale(0.96); }
+  .btn-ble { background: linear-gradient(135deg, #4aa3ff, #42d6ff); box-shadow: 0 4px 16px rgba(74, 163, 255, 0.3); }
+  .btn-ble.on { background: rgba(16, 38, 68, 0.88); color: var(--green); border: 1px solid rgba(70, 255, 185, 0.45); box-shadow: none; }
+  .btn-sensor { background: linear-gradient(135deg, #46ffb9, #42d6ff); box-shadow: 0 4px 16px rgba(70, 255, 185, 0.26); }
+  .btn-sensor.on { background: rgba(16, 38, 68, 0.88); color: var(--cyan); border: 1px solid rgba(66, 214, 255, 0.45); box-shadow: none; }
+  .btn-lid { background: rgba(20, 40, 74, 0.9); color: var(--gold); border: 1px solid rgba(255, 216, 77, 0.45); }
+  .btn-lid.open { background: linear-gradient(135deg, #ffd84d, #ff9b26); color: #051020; border: none; box-shadow: 0 4px 16px rgba(255, 180, 50, 0.28); }
+  .btn-sub {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    padding: 10px 8px; font-size: 12.5px;
   }
 
-  .controls { display: flex; flex-direction: column; gap: 9px; }
-  .btn-row { display: flex; gap: 9px; }
-  button {
-    flex: 1; border: none; border-radius: 14px; padding: 13px 10px;
-    font-size: 13.5px; font-weight: 700; cursor: pointer;
-    transition: transform .08s, filter .15s, box-shadow .2s;
-    color: #03101f;
+  /* 底部可折叠设置抽屉 */
+  .drawer-mask {
+    position: fixed; inset: 0; background: rgba(2, 6, 16, 0.6);
+    opacity: 0; pointer-events: none; transition: opacity .22s; z-index: 20;
+    backdrop-filter: blur(4px);
   }
-  button:active { transform: scale(0.96); }
-  .btn-ble {
-    background: linear-gradient(135deg, #4aa3ff, #42d6ff);
-    box-shadow: 0 4px 18px rgba(74, 163, 255, 0.34);
+  .drawer-mask.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; left: 50%; bottom: 0; width: 100%; max-width: 520px;
+    transform: translate(-50%, 105%);
+    background: #0a152b; border-top: 1px solid rgba(74, 163, 255, 0.35);
+    border-radius: 22px 22px 0 0;
+    padding: 14px 16px max(18px, env(safe-area-inset-bottom));
+    transition: transform .25s cubic-bezier(.22,1,.36,1);
+    z-index: 21; display: flex; flex-direction: column; gap: 12px;
   }
-  .btn-ble.on {
-    background: rgba(16, 38, 68, 0.85);
-    color: var(--green); border: 1px solid rgba(70, 255, 185, 0.45);
-    box-shadow: none;
+  .drawer.open { transform: translate(-50%, 0); }
+  .drawer-head { display: flex; justify-content: space-between; align-items: center; }
+  .drawer-title { font-size: 15px; font-weight: 700; }
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: rgba(16, 32, 62, 0.65); border: 1px solid rgba(74, 163, 255, 0.18);
+    border-radius: 13px; padding: 10px 12px; font-size: 12.5px; color: var(--muted);
   }
-  .btn-sensor {
-    background: linear-gradient(135deg, #46ffb9, #42d6ff);
-    box-shadow: 0 4px 18px rgba(70, 255, 185, 0.28);
+  .setting-row input[type=range] { flex: 1; accent-color: var(--cyan); }
+  .seg-group { display: flex; gap: 6px; }
+  .seg-btn {
+    border: 1px solid rgba(74, 163, 255, 0.28); background: rgba(8, 18, 36, 0.7);
+    color: var(--text); border-radius: 9px; padding: 6px 10px; font-size: 12px; cursor: pointer;
   }
-  .btn-sensor.on {
-    background: rgba(16, 38, 68, 0.85);
-    color: var(--cyan); border: 1px solid rgba(66, 214, 255, 0.45);
-    box-shadow: none;
-  }
-  .btn-feed {
-    background: linear-gradient(135deg, #ffd84d, #ff9b26);
-    box-shadow: 0 4px 18px rgba(255, 180, 50, 0.28);
-  }
-  .bar {
-    display: flex; align-items: center; gap: 10px;
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 14px; padding: 8px 13px; font-size: 12px; color: var(--muted);
-  }
-  .bar input[type=range] { flex: 1; accent-color: var(--gold); height: 6px; }
-  .mini-btn {
-    flex: 0 0 auto; padding: 6px 11px; font-size: 12px; border-radius: 10px;
-    background: rgba(74, 163, 255, 0.18); color: #e8f4ff;
-    border: 1px solid rgba(74, 163, 255, 0.35);
-  }
+  .seg-btn.active { background: rgba(66, 214, 255, 0.24); border-color: var(--cyan); color: var(--cyan); }
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="header">
-    <div class="brand">
+  <!-- 顶部极简状态栏 -->
+  <div class="topbar">
+    <div class="brand" id="brandConnect">
       <div id="connDot" class="dot"></div>
-      <div>
+      <div style="min-width:0">
         <div class="title">棱镜霓虹鱼缸</div>
-        <div id="connText" class="sub">未连接蓝牙 · 请点击下方连接</div>
+        <div id="connText" class="sub">点下方蓝牙连接棱镜</div>
       </div>
     </div>
-    <div class="stats">
-      <div>
-        <div id="inTankCount" class="stat-val">0</div>
-        <div class="stat-lbl">水中饲料</div>
-      </div>
-      <div>
-        <div id="totalFed" class="stat-val">0</div>
-        <div class="stat-lbl">已投喂</div>
-      </div>
+    <div class="top-right">
+      <div class="mini-stat">水中<b id="inTankCount">0</b></div>
+      <div class="mini-stat">已喂<b id="totalFed">0</b></div>
+      <button id="muteBtn" class="icon-btn" title="音效开关">🔊</button>
+      <button id="settingsBtn" class="icon-btn" title="更多设置">⚙️</button>
     </div>
   </div>
 
+  <!-- 中央超大互动玻璃饲料罐 -->
   <div class="stage-wrap" id="stage">
     <canvas id="jarCanvas"></canvas>
     <div class="hud-top">
       <div id="sensorPill" class="pill">陀螺仪待开启</div>
       <div id="anglePill" class="pill">倾角 0°</div>
     </div>
-    <div id="hintText" class="pour-hint">
-      先点「连接棱镜」配对 Prism-Aquarium，再开启陀螺仪，将手机像饲料瓶一样朝棱镜倾斜即可倒饲料！
+    <div id="eatToast" class="eat-toast">🐢 小乌龟抢到饲料啦！</div>
+
+    <!-- 3 种特色饲料切换 -->
+    <div class="food-tabs" id="foodTabs">
+      <button class="food-tab active" data-type="0">● 金色鱼粮</button>
+      <button class="food-tab" data-type="1">● 翡翠海藻</button>
+      <button class="food-tab" data-type="2">● 蓝光浮虫</button>
     </div>
   </div>
 
-  <div class="controls">
+  <!-- 底部极简悬浮操作栏 -->
+  <div class="dock">
     <div class="btn-row">
-      <button id="bleBtn" class="btn-ble">连接棱镜 (蓝牙)</button>
-      <button id="sensorBtn" class="btn-sensor">开启陀螺仪</button>
-      <button id="sprinkleBtn" class="btn-feed" style="flex:0.75">撒一把</button>
+      <button id="bleBtn" class="act-btn btn-ble">连接棱镜</button>
+      <button id="sensorBtn" class="act-btn btn-sensor">开启陀螺仪</button>
+      <button id="lidBtn" class="act-btn btn-lid open">盖上瓶盖</button>
     </div>
-    <div class="bar">
-      <span>倾斜</span>
-      <input id="tiltSlider" type="range" min="-100" max="100" value="0">
-      <span>亮度</span>
-      <input id="blSlider" type="range" min="30" max="255" value="230" style="max-width:84px;accent-color:#42d6ff;">
-      <button id="refillBtn" class="mini-btn">补满</button>
+    <div class="btn-row">
+      <button id="sprinkleBtn" class="act-btn btn-sub">✨ 撒一把饲料</button>
+      <button id="tapBtn" class="act-btn btn-sub">🫧 敲玻璃逗鱼</button>
+      <button id="refillBtn" class="act-btn btn-sub" style="flex:0.62">🔄 补满</button>
     </div>
+  </div>
+</div>
+
+<!-- 底部折叠设置抽屉 -->
+<div id="drawerMask" class="drawer-mask"></div>
+<div id="drawer" class="drawer">
+  <div class="drawer-head">
+    <div class="drawer-title">棱镜鱼缸设置与校准</div>
+    <button id="closeDrawerBtn" class="icon-btn">✕</button>
+  </div>
+  <div class="setting-row">
+    <span>手动倾斜</span>
+    <input id="tiltSlider" type="range" min="-150" max="150" value="0">
+    <button id="resetTiltBtn" class="seg-btn">归零</button>
+  </div>
+  <div class="setting-row">
+    <span>棱镜亮度</span>
+    <input id="blSlider" type="range" min="25" max="255" value="230">
+  </div>
+  <div class="setting-row">
+    <span>氛围灯</span>
+    <div class="seg-group" id="ledGroup">
+      <button class="seg-btn active" data-led="0">深海呼吸</button>
+      <button class="seg-btn" data-led="1">彩虹流光</button>
+      <button class="seg-btn" data-led="2">关闭</button>
+    </div>
+  </div>
+  <div class="setting-row">
+    <span>镜像方向</span>
+    <div class="seg-group" id="rotGroup">
+      <button class="seg-btn" data-rot="4">r4</button>
+      <button class="seg-btn" data-rot="5">r5</button>
+      <button class="seg-btn active" data-rot="6">r6</button>
+      <button class="seg-btn" data-rot="7">r7</button>
+    </div>
+  </div>
+  <div style="font-size:11px;color:var(--muted);line-height:1.5;text-align:center;">
+    提示：将本页面「添加到主屏幕」可全屏隐藏地址栏并锁定竖屏；倾斜时轻轻抖动手腕可将饲料甩出瓶口。
   </div>
 </div>
 
@@ -178,6 +275,19 @@
   const FEED_UUID    = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
   const STATUS_UUID  = '1c95d5e3-d8f7-413a-bf3d-7a2e5d7be87e';
 
+  const FOOD_PRESETS = [
+    { name: '金色鱼粮', label: 'GOLD PELLETS', hueMin: 40, hueMax: 54, glow: '#ffaa00', fill: '#ffd84d', rMin: 4.1, rMax: 5.8 },
+    { name: '翡翠海藻', label: 'TURTLE ALGAE', hueMin: 128, hueMax: 152, glow: '#20dd70', fill: '#55ff88', rMin: 4.8, rMax: 6.4 },
+    { name: '蓝光浮虫', label: 'GLOW PLANKTON', hueMin: 185, hueMax: 205, glow: '#28c8ff', fill: '#66e8ff', rMin: 3.6, rMax: 5.0 }
+  ];
+  const EATER_NAMES = {
+    1: '🐢 小乌龟抢到美食啦！',
+    2: '🐟 大灯笼鱼一口吞下！',
+    3: '🐠 小蓝鱼飞速抢到了！',
+    4: '🧡 橙色海马吃到啦！'
+  };
+
+  // --- DOM ---
   const canvas = document.getElementById('jarCanvas');
   const ctx = canvas.getContext('2d');
   const stage = document.getElementById('stage');
@@ -187,13 +297,21 @@
   const totalFedEl = document.getElementById('totalFed');
   const sensorPill = document.getElementById('sensorPill');
   const anglePill = document.getElementById('anglePill');
-  const hintText = document.getElementById('hintText');
+  const eatToast = document.getElementById('eatToast');
   const bleBtn = document.getElementById('bleBtn');
   const sensorBtn = document.getElementById('sensorBtn');
+  const lidBtn = document.getElementById('lidBtn');
   const sprinkleBtn = document.getElementById('sprinkleBtn');
-  const tiltSlider = document.getElementById('tiltSlider');
-  const blSlider = document.getElementById('blSlider');
+  const tapBtn = document.getElementById('tapBtn');
   const refillBtn = document.getElementById('refillBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const settingsBtn = document.getElementById('settingsBtn');
+  const drawer = document.getElementById('drawer');
+  const drawerMask = document.getElementById('drawerMask');
+  const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+  const tiltSlider = document.getElementById('tiltSlider');
+  const resetTiltBtn = document.getElementById('resetTiltBtn');
+  const blSlider = document.getElementById('blSlider');
 
   let W = 300, H = 400, DPR = Math.min(window.devicePixelRatio || 1, 2);
   function resize() {
@@ -206,41 +324,148 @@
   window.addEventListener('resize', resize);
   resize();
 
-  // --- BLE 状态 ---
-  let bleDevice = null;
-  let feedChar = null;
-  let statusChar = null;
+  // --- Web Audio 拟真音效合成器 (零外部文件) ---
+  let audioCtx = null;
+  let soundMuted = false;
+  let lastClinkMs = 0;
+
+  function ensureAudio() {
+    if (soundMuted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playGlassClink(intensity = 0.5) {
+    const now = performance.now();
+    if (now - lastClinkMs < 75) return;
+    lastClinkMs = now;
+    const ac = ensureAudio();
+    if (!ac) return;
+    const t = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1600 + Math.random() * 1400, t);
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.linearRampToValueAtTime(Math.min(0.045, 0.015 + intensity * 0.03), t + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.045);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(t);
+    osc.stop(t + 0.05);
+  }
+
+  function playDropPop() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const t = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(520 + Math.random() * 180, t);
+    osc.frequency.exponentialRampToValueAtTime(240, t + 0.07);
+    gain.gain.setValueAtTime(0.055, t);
+    gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.075);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(t);
+    osc.stop(t + 0.08);
+  }
+
+  function playEatChime() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const t = ac.currentTime;
+    [660, 880].forEach((freq, idx) => {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sine';
+      const st = t + idx * 0.06;
+      osc.frequency.setValueAtTime(freq, st);
+      gain.gain.setValueAtTime(0.045, st);
+      gain.gain.exponentialRampToValueAtTime(0.0008, st + 0.12);
+      osc.connect(gain).connect(ac.destination);
+      osc.start(st);
+      osc.stop(st + 0.13);
+    });
+  }
+
+  function playLidClick(opening) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const t = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(opening ? 380 : 540, t);
+    osc.frequency.exponentialRampToValueAtTime(opening ? 760 : 280, t + 0.06);
+    gain.gain.setValueAtTime(0.06, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(t);
+    osc.stop(t + 0.07);
+  }
+
+  muteBtn.addEventListener('click', () => {
+    soundMuted = !soundMuted;
+    muteBtn.textContent = soundMuted ? '🔇' : '🔊';
+  });
+
+  // --- 吃食 Toast ---
+  let toastTimer = null;
+  function showToast(msg) {
+    eatToast.textContent = msg;
+    eatToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => eatToast.classList.remove('show'), 1800);
+  }
+
+  // --- BLE 串行可靠发送队列（杜绝丢包） ---
+  let bleDevice = null, feedChar = null, statusChar = null;
   let bleConnected = false;
-  let bleWriting = false;
+  let bleBusy = false;
+  const bleQueue = [];
+  let lastEatSeq = -1;
+
+  function enqueueBleBytes(bytes) {
+    if (!bleConnected || !feedChar) return;
+    if (bleQueue.length > 20) bleQueue.shift();
+    bleQueue.push(new Uint8Array(bytes));
+    pumpBleQueue();
+  }
+
+  async function pumpBleQueue() {
+    if (bleBusy || !bleConnected || !feedChar || bleQueue.length === 0) return;
+    bleBusy = true;
+    const payload = bleQueue.shift();
+    try {
+      if (feedChar.writeValueWithoutResponse) {
+        await feedChar.writeValueWithoutResponse(payload);
+      } else {
+        await feedChar.writeValue(payload);
+      }
+    } catch (e) {
+      console.warn('BLE write err:', e);
+    } finally {
+      bleBusy = false;
+      if (bleQueue.length > 0) setTimeout(pumpBleQueue, 12);
+    }
+  }
 
   function setConnectedUI(ok, msg) {
     bleConnected = ok;
     connDot.classList.toggle('on', ok);
     connText.textContent = msg;
     bleBtn.classList.toggle('on', ok);
-    bleBtn.textContent = ok ? '已连接棱镜' : '连接棱镜 (蓝牙)';
-  }
-
-  async function sendBleBytes(bytes) {
-    if (!bleConnected || !feedChar || bleWriting) return;
-    bleWriting = true;
-    try {
-      const buf = new Uint8Array(bytes);
-      if (feedChar.writeValueWithoutResponse) {
-        await feedChar.writeValueWithoutResponse(buf);
-      } else {
-        await feedChar.writeValue(buf);
-      }
-    } catch (e) {
-      console.warn('BLE write err:', e);
-    } finally {
-      bleWriting = false;
-    }
+    bleBtn.textContent = ok ? '已连棱镜' : '连接棱镜';
   }
 
   async function connectBLE() {
+    ensureAudio();
     if (!navigator.bluetooth) {
-      hintText.textContent = '当前浏览器不支持 Web Bluetooth。安卓请用 Chrome / Edge；iPhone 请用 App Store 免费的 Bluefy 浏览器打开本页！';
+      showToast('安卓请用 Chrome/Edge；iPhone 请用 Bluefy 打开');
       return;
     }
     if (bleConnected && bleDevice && bleDevice.gatt.connected) {
@@ -248,54 +473,61 @@
       return;
     }
     try {
-      connText.textContent = '正在搜索 Prism-Aquarium...';
+      connText.textContent = '搜索 Prism-Aquarium...';
       bleDevice = await navigator.bluetooth.requestDevice({
         filters: [{ name: 'Prism-Aquarium' }, { services: [SERVICE_UUID] }],
         optionalServices: [SERVICE_UUID]
       });
       bleDevice.addEventListener('gattserverdisconnected', () => {
-        setConnectedUI(false, '蓝牙已断开 · 点此重连');
-        feedChar = null; statusChar = null;
+        setConnectedUI(false, '蓝牙已断开 · 点击重连');
+        feedChar = null; statusChar = null; bleQueue.length = 0;
       });
-      connText.textContent = '正在建立低功耗蓝牙连接...';
       const server = await bleDevice.gatt.connect();
       const service = await server.getPrimaryService(SERVICE_UUID);
       feedChar = await service.getCharacteristic(FEED_UUID);
       statusChar = await service.getCharacteristic(STATUS_UUID);
-
       await statusChar.startNotifications();
       statusChar.addEventListener('characteristicvaluechanged', (ev) => {
         const dv = ev.target.value;
         if (dv.byteLength >= 3) {
           inTankEl.textContent = dv.getUint8(0);
-          const fed = dv.getUint8(1) | (dv.getUint8(2) << 8);
-          totalFedEl.textContent = fed;
+          totalFedEl.textContent = dv.getUint8(1) | (dv.getUint8(2) << 8);
+        }
+        if (dv.byteLength >= 5) {
+          const eaterId = dv.getUint8(3);
+          const seq = dv.getUint8(4);
+          if (lastEatSeq !== -1 && seq !== lastEatSeq && EATER_NAMES[eaterId]) {
+            showToast(EATER_NAMES[eaterId]);
+            playEatChime();
+          }
+          lastEatSeq = seq;
         }
       });
-
-      setConnectedUI(true, 'BLE 已连接 · 倾斜手机即可倒饲料');
-      hintText.textContent = '连接成功！点击「开启陀螺仪」，把手机朝棱镜倾斜就能倒饲料喂鱼和小乌龟啦！';
-      if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+      setConnectedUI(true, 'BLE 已连接 · 倾斜或轻抖倒料');
+      showToast('✨ 已连接分光棱镜鱼缸！');
+      if (navigator.vibrate) navigator.vibrate([18, 35, 18]);
     } catch (err) {
       if (err && err.name === 'NotFoundError') {
-        setConnectedUI(false, '未选择设备 · 请确保棱镜已通电');
+        setConnectedUI(false, '未选择设备 · 请确认棱镜已通电');
       } else {
-        setConnectedUI(false, '连接失败：' + (err.message || err));
+        setConnectedUI(false, '连接失败，请重试');
       }
     }
   }
   bleBtn.addEventListener('click', connectBLE);
+  document.getElementById('brandConnect').addEventListener('click', connectBLE);
 
-  // --- 传感器与投喂状态 ---
+  // --- 状态、饲料类型、瓶盖 ---
+  let currentFoodType = 0;
+  let lidOpen = true;
+  let lidAnim = 1.0; // 1=打开, 0=关闭
+
   let sensorHeard = false;
-  let targetDownX = 0;      // 现实世界“垂直向下”在屏幕坐标系的单位向量
-  let targetDownY = 1;
-  let worldDownX = 0;       // 平滑后的屏幕内重力方向 X (+右)
-  let worldDownY = 1;       // 平滑后的屏幕内重力方向 Y (+下)
-  let manualAngle = 0;      // 手动拖拽/滑块时的虚拟倾角
-  let dragActive = false;
-  let dragStartX = 0;
-  let dragBaseAngle = 0;
+  let targetDownX = 0, targetDownY = 1;
+  let worldDownX = 0, worldDownY = 1;
+  let shakeImpulseX = 0, shakeImpulseY = 0; // 抖动惯性脉冲
+  let manualAngle = 0;
+  let dragActive = false, dragStartX = 0, dragBaseAngle = 0;
 
   let localTotalFed = 0;
   let pendingDropCount = 0;
@@ -304,87 +536,117 @@
 
   const pellets = [];
   const falling = [];
-  const MAX_PELLETS = 85;
+  const MAX_PELLETS = 90;
+
+  function makePellet(x, y) {
+    const pr = FOOD_PRESETS[currentFoodType];
+    return {
+      x, y,
+      vx: (Math.random() - 0.5) * 14,
+      vy: 0,
+      r: pr.rMin + Math.random() * (pr.rMax - pr.rMin),
+      hue: pr.hueMin + Math.random() * (pr.hueMax - pr.hueMin),
+      type: currentFoodType
+    };
+  }
 
   function initPellets() {
     pellets.length = 0;
     for (let i = 0; i < MAX_PELLETS; i++) {
-      pellets.push({
-        x: (Math.random() - 0.5) * 96,
-        y: -15 + Math.random() * 98,
-        vx: (Math.random() - 0.5) * 10,
-        vy: 0,
-        r: 4.2 + Math.random() * 2.0,
-        hue: 40 + Math.random() * 14
-      });
+      pellets.push(makePellet((Math.random() - 0.5) * 98, -18 + Math.random() * 102));
     }
   }
   initPellets();
 
-  function queueFeed(normX, count = 1) {
-    const clampedX = Math.max(0.05, Math.min(0.95, normX));
+  function setLid(open) {
+    lidOpen = open;
+    lidBtn.classList.toggle('open', open);
+    lidBtn.textContent = open ? '盖上瓶盖' : '打开瓶盖';
+    playLidClick(open);
+    if (navigator.vibrate) navigator.vibrate(15);
+  }
+  lidBtn.addEventListener('click', () => setLid(!lidOpen));
+
+  document.getElementById('foodTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('.food-tab');
+    if (!btn) return;
+    ensureAudio();
+    currentFoodType = parseInt(btn.dataset.type, 10);
+    document.querySelectorAll('.food-tab').forEach(b => b.classList.toggle('active', b === btn));
+    const pr = FOOD_PRESETS[currentFoodType];
+    for (const p of pellets) {
+      p.type = currentFoodType;
+      p.hue = pr.hueMin + Math.random() * (pr.hueMax - pr.hueMin);
+      p.r = pr.rMin + Math.random() * (pr.rMax - pr.rMin);
+    }
+    showToast(`已切换为：${pr.name}`);
+  });
+
+  function queueFeed(normX, count = 1, foodType = currentFoodType) {
+    const clampedX = Math.max(0.06, Math.min(0.94, normX));
     pendingDropCount += count;
     pendingDropXSum += clampedX * count;
     localTotalFed += count;
     if (!bleConnected) totalFedEl.textContent = localTotalFed;
-    if (navigator.vibrate) navigator.vibrate(12);
+    if (navigator.vibrate) navigator.vibrate(10);
+    playDropPop();
   }
 
   function flushFeed(now) {
-    if (pendingDropCount <= 0 || now - lastSendMs < 110) return;
+    if (pendingDropCount <= 0 || now - lastSendMs < 95) return;
     const count = Math.min(8, pendingDropCount);
     const avgX = pendingDropXSum / pendingDropCount;
     pendingDropCount = 0;
     pendingDropXSum = 0;
     lastSendMs = now;
     const xByte = Math.max(0, Math.min(250, Math.round(avgX * 250)));
-    sendBleBytes([xByte, count]);
+    enqueueBleBytes([xByte, count, currentFoodType]);
   }
 
-  // --- 陀螺仪 & 摇一摇 (W3C 3D 重力投影到屏幕平面，严格 1:1 真实垂直向下) ---
+  // --- 3D 重力投影 + 抖瓶子线性加速度惯性融合 ---
   function onOrientation(e) {
     if (e.gamma === null && e.beta === null) return;
     sensorHeard = true;
     const radB = (e.beta !== null ? e.beta : 90) * (Math.PI / 180);
     const radG = (e.gamma || 0) * (Math.PI / 180);
-
-    // 现实世界垂直向下 (0,0,-1) 在屏幕坐标系 (+X右, +Y下) 的精确投影
-    let dx = Math.cos(radB) * Math.sin(radG);
-    let dy = Math.sin(radB);
+    const dx = Math.cos(radB) * Math.sin(radG);
+    const dy = Math.sin(radB);
     const mag = Math.hypot(dx, dy);
-
     if (mag > 0.12) {
       targetDownX = dx / mag;
       targetDownY = dy / mag;
     } else {
-      // 手机几乎平放桌面时，保持轻微向下重力
-      targetDownX = 0;
-      targetDownY = 1;
+      targetDownX = 0; targetDownY = 1;
     }
-
     sensorPill.textContent = '陀螺仪运行中';
     sensorPill.classList.add('active');
   }
 
-  let lastShakeMs = 0;
   function onMotion(e) {
-    const acc = e.accelerationIncludingGravity || e.acceleration;
+    // 读取去除重力后的纯手部抖动加速度，赋予瓶内饲料真实惯性！
+    const acc = e.acceleration;
     if (!acc) return;
-    const mag = Math.abs(acc.x || 0) + Math.abs(acc.y || 0) + Math.abs(acc.z || 0);
-    const now = performance.now();
-    if (mag > 27 && now - lastShakeMs > 360) {
-      lastShakeMs = now;
-      sprinkleBurst(3);
+    const ax = acc.x || 0;
+    const ay = acc.y || 0;
+    if (Math.hypot(ax, ay) > 1.8) {
+      // 手机突然移动时，颗粒受反向惯性力
+      shakeImpulseX = Math.max(-900, Math.min(900, shakeImpulseX - ax * 52));
+      shakeImpulseY = Math.max(-900, Math.min(900, shakeImpulseY + ay * 52));
+      if (Math.hypot(ax, ay) > 5.0) playGlassClink(0.7);
     }
   }
 
   async function enableSensors() {
+    ensureAudio();
     try {
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('portrait').catch(() => {});
+      }
       if (typeof DeviceOrientationEvent !== 'undefined' &&
           typeof DeviceOrientationEvent.requestPermission === 'function') {
         const res = await DeviceOrientationEvent.requestPermission();
         if (res !== 'granted') {
-          hintText.textContent = '未授予陀螺仪权限，可直接手指拖动瓶子或用滑块倒饲料';
+          showToast('未授予陀螺仪权限，可手动拖动瓶子');
           return;
         }
       }
@@ -397,16 +659,21 @@
       sensorBtn.textContent = '陀螺仪已开';
       sensorBtn.classList.add('on');
       sensorPill.textContent = '陀螺仪就绪';
-      hintText.textContent = '把手机像玻璃饲料瓶一样向左/右或向前倾斜，饲料就会哗啦啦倒进棱镜鱼缸里！';
+      showToast('倾斜手机或轻抖手腕即可倒饲料！');
     } catch (err) {
-      hintText.textContent = '陀螺仪开启受限，可直接手指拖动瓶子或点「撒一把」';
+      showToast('传感器受限，可手指拖动瓶子倒料');
     }
   }
   sensorBtn.addEventListener('click', enableSensors);
 
-  // 手指拖拽倾斜 & 滑块 & 亮度
+  // --- 拖拽倾斜 & 点击瓶口开关瓶盖 ---
+  let downTime = 0, downPosX = 0, downPosY = 0;
   stage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.food-tabs')) return;
+    ensureAudio();
     dragActive = true;
+    downTime = performance.now();
+    downPosX = e.clientX; downPosY = e.clientY;
     dragStartX = e.clientX;
     dragBaseAngle = manualAngle;
     stage.setPointerCapture(e.pointerId);
@@ -414,40 +681,90 @@
   stage.addEventListener('pointermove', (e) => {
     if (!dragActive) return;
     const dx = e.clientX - dragStartX;
-    manualAngle = Math.max(-2.1, Math.min(2.1, dragBaseAngle + dx * 0.012));
-    tiltSlider.value = Math.round((manualAngle / 2.1) * 100);
+    if (Math.abs(dx) > 8) {
+      manualAngle = Math.max(-2.6, Math.min(2.6, dragBaseAngle + dx * 0.013));
+      tiltSlider.value = Math.round(manualAngle * 180 / Math.PI);
+    }
   });
-  stage.addEventListener('pointerup', () => { dragActive = false; });
+  stage.addEventListener('pointerup', (e) => {
+    if (!dragActive) return;
+    dragActive = false;
+    // 轻点画布上半部瓶口区域直接开关瓶盖
+    if (performance.now() - downTime < 220 && Math.hypot(e.clientX - downPosX, e.clientY - downPosY) < 10) {
+      const rect = stage.getBoundingClientRect();
+      if (e.clientY - rect.top < rect.height * 0.42) setLid(!lidOpen);
+    }
+  });
   stage.addEventListener('pointercancel', () => { dragActive = false; });
 
+  // 快捷按钮
+  sprinkleBtn.addEventListener('click', () => {
+    ensureAudio();
+    const pr = FOOD_PRESETS[currentFoodType];
+    for (let i = 0; i < 4; i++) {
+      const rx = 0.2 + Math.random() * 0.6;
+      falling.push({
+        x: W * rx, y: H * 0.36,
+        vx: (Math.random() - 0.5) * 40, vy: 110 + Math.random() * 70,
+        r: pr.rMin + 0.8, type: currentFoodType, age: 0, sent: true
+      });
+      queueFeed(rx, 1, currentFoodType);
+    }
+  });
+
+  tapBtn.addEventListener('click', () => {
+    ensureAudio();
+    const xByte = Math.round((0.25 + Math.random() * 0.5) * 250);
+    enqueueBleBytes([0xFB, xByte]);
+    playGlassClink(1.0);
+    if (navigator.vibrate) navigator.vibrate([12, 25, 12]);
+    showToast('🫧 轻敲玻璃，鱼和小乌龟游过来了！');
+  });
+
+  refillBtn.addEventListener('click', () => {
+    ensureAudio();
+    initPellets();
+    playGlassClink(0.6);
+  });
+
+  // 设置抽屉逻辑
+  function toggleDrawer(open) {
+    drawer.classList.toggle('open', open);
+    drawerMask.classList.toggle('open', open);
+  }
+  settingsBtn.addEventListener('click', () => toggleDrawer(true));
+  closeDrawerBtn.addEventListener('click', () => toggleDrawer(false));
+  drawerMask.addEventListener('click', () => toggleDrawer(false));
+
   tiltSlider.addEventListener('input', () => {
-    manualAngle = (parseFloat(tiltSlider.value) / 100) * 2.1;
+    manualAngle = parseFloat(tiltSlider.value) * (Math.PI / 180);
+  });
+  resetTiltBtn.addEventListener('click', () => {
+    manualAngle = 0; tiltSlider.value = 0;
   });
 
   let blTimer = null;
   blSlider.addEventListener('input', () => {
     const val = parseInt(blSlider.value, 10);
     clearTimeout(blTimer);
-    blTimer = setTimeout(() => sendBleBytes([0xFD, val]), 60);
+    blTimer = setTimeout(() => enqueueBleBytes([0xFD, val]), 60);
   });
 
-  function sprinkleBurst(n = 4) {
-    for (let i = 0; i < n; i++) {
-      const rx = 0.2 + Math.random() * 0.6;
-      falling.push({
-        x: W * rx, y: H * 0.44,
-        vx: (Math.random() - 0.5) * 40,
-        vy: 90 + Math.random() * 80,
-        r: 4.5 + Math.random() * 1.5,
-        sent: true
-      });
-      queueFeed(rx, 1);
-    }
-  }
-  sprinkleBtn.addEventListener('click', () => sprinkleBurst(4));
-  refillBtn.addEventListener('click', initPellets);
+  document.getElementById('ledGroup').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    document.querySelectorAll('#ledGroup .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    enqueueBleBytes([0xFA, parseInt(btn.dataset.led, 10)]);
+  });
 
-  // --- 物理循环与 Canvas 渲染 (100% 真实瓶内滑落 -> 瓶口倒出物理) ---
+  document.getElementById('rotGroup').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    document.querySelectorAll('#rotGroup .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    enqueueBleBytes([0xFC, parseInt(btn.dataset.rot, 10)]);
+  });
+
+  // --- 3 子步 PBD 真实瓶内滑落 + 抖动惯性 + 瓶盖物理循环 ---
   let lastT = performance.now();
   let lastMouthDropMs = 0;
 
@@ -455,48 +772,47 @@
     const dt = Math.min(0.035, (now - lastT) * 0.001);
     lastT = now;
 
-    // 平滑更新屏幕坐标系中的“现实世界垂直向下”向量
+    // 瓶盖开关平滑动画
+    lidAnim += ((lidOpen ? 1 : 0) - lidAnim) * Math.min(1, dt * 14);
+
+    // 现实重力平滑更新
     const smooth = Math.min(1, dt * 12);
     if (sensorHeard) {
       worldDownX += (targetDownX - worldDownX) * smooth;
       worldDownY += (targetDownY - worldDownY) * smooth;
       const m = Math.hypot(worldDownX, worldDownY) || 1;
-      worldDownX /= m;
-      worldDownY /= m;
+      worldDownX /= m; worldDownY /= m;
     } else {
-      worldDownX = 0;
-      worldDownY = 1;
+      worldDownX = 0; worldDownY = 1;
     }
 
-    // 陀螺仪模式：手机本身就是玻璃瓶，瓶身固定正对屏幕，重力按现实垂直向下作用
-    // 手动拖拽/滑块模式：瓶身在屏幕内旋转 manualAngle，重力指向屏幕正下方
+    // 抖动惯性快速衰减
+    shakeImpulseX *= Math.pow(0.02, dt);
+    shakeImpulseY *= Math.pow(0.02, dt);
+
     const jarAngle = sensorHeard ? 0 : manualAngle;
     const tiltRad = sensorHeard ? Math.atan2(worldDownX, worldDownY) : manualAngle;
-    const deg = Math.round(tiltRad * 180 / Math.PI);
-    anglePill.textContent = `倾角 ${deg}°`;
+    anglePill.textContent = `倾角 ${Math.round(tiltRad * 180 / Math.PI)}°`;
 
     const cx = W * 0.5;
-    const cy = H * 0.47;
-    const jarW = Math.min(132, W * 0.39);
-    const jarH = Math.min(186, H * 0.48);
+    const cy = H * 0.48;
+    const jarW = Math.min(144, W * 0.42);
+    const jarH = Math.min(202, H * 0.52);
     const halfW = jarW * 0.5;
     const halfH = jarH * 0.5;
-    const neckHalfW = jarW * 0.24; // 瓶口半径，略宽让粒子顺畅滑出
-    const shoulderBottomY = -halfH + 34;
+    const neckHalfW = jarW * 0.25;
+    const shoulderBottomY = -halfH + 36;
     const neckBottomY = -halfH + 8;
     const mouthY = -halfH - 14;
 
-    // 瓶内局部坐标系重力
-    const grav = 540;
-    const gx = Math.sin(tiltRad) * grav;
-    const gy = Math.cos(tiltRad) * grav;
+    const grav = 560;
+    const gx = Math.sin(tiltRad) * grav + shakeImpulseX;
+    const gy = Math.cos(tiltRad) * grav + shakeImpulseY;
 
-    // 瓶外（屏幕坐标系）重力：严格沿现实世界垂直向下
-    const fallGx = sensorHeard ? (worldDownX * 640) : 0;
-    const fallGy = sensorHeard ? (worldDownY * 640) : 640;
+    const fallGx = sensorHeard ? (worldDownX * 660) : 0;
+    const fallGy = sensorHeard ? (worldDownY * 660) : 660;
 
-    // 2 子步物理积分，让堆叠和沿瓶肩滑入瓶口更稳定流畅
-    const subSteps = 2;
+    const subSteps = 3;
     const sdt = dt / subSteps;
     const cosA = Math.cos(jarAngle), sinA = Math.sin(jarAngle);
 
@@ -505,62 +821,68 @@
         const p = pellets[i];
         p.vx += gx * sdt;
         p.vy += gy * sdt;
-        p.vx *= 0.985;
-        p.vy *= 0.985;
+        p.vx *= 0.986;
+        p.vy *= 0.986;
         p.x += p.vx * sdt;
         p.y += p.vy * sdt;
 
-        // 1. 瓶底碰撞
+        // 1. 瓶底
         if (p.y > halfH - p.r - 3) {
+          if (p.vy > 110) playGlassClink(p.vy / 400);
           p.y = halfH - p.r - 3;
-          if (p.vy > 0) p.vy *= -0.2;
+          p.vx *= 0.92; // 瓶底干粮摩擦
+          if (p.vy > 0) p.vy *= -0.18;
         }
 
-        // 2. 分段瓶壁 + 瓶肩斜坡 + 瓶颈真实几何碰撞
+        // 2. 分段瓶壁 + 瓶肩漏斗 + 瓶颈/瓶盖
         if (p.y >= shoulderBottomY) {
-          // 瓶身直壁
           const limitX = halfW - p.r - 3;
-          if (p.x < -limitX) { p.x = -limitX; if (p.vx < 0) p.vx *= -0.2; }
-          if (p.x >  limitX) { p.x =  limitX; if (p.vx > 0) p.vx *= -0.2; }
+          if (p.x < -limitX) { p.x = -limitX; p.vy *= 0.94; if (p.vx < 0) p.vx *= -0.18; }
+          if (p.x >  limitX) { p.x =  limitX; p.vy *= 0.94; if (p.vx > 0) p.vx *= -0.18; }
         } else if (p.y >= neckBottomY) {
-          // 瓶肩斜坡：宽度随 y 线性收窄，把粒子自然引导进瓶口
-          const tFrac = (p.y - neckBottomY) / (shoulderBottomY - neckBottomY); // 0(瓶颈) .. 1(瓶身)
+          const tFrac = (p.y - neckBottomY) / (shoulderBottomY - neckBottomY);
           const limitX = (neckHalfW + (halfW - neckHalfW) * tFrac) - p.r - 2;
           if (p.x < -limitX) {
             const pen = -limitX - p.x;
             p.x = -limitX;
-            p.y += pen * 0.35; // 斜坡法向引导
+            p.y += pen * 0.36;
             if (p.vx < 0) p.vx *= -0.15;
           } else if (p.x > limitX) {
             const pen = p.x - limitX;
             p.x = limitX;
-            p.y += pen * 0.35;
+            p.y += pen * 0.36;
             if (p.vx > 0) p.vx *= -0.15;
           }
         } else if (p.y >= mouthY) {
-          // 瓶颈通道：顶部敞开，仅约束左右壁
           const limitX = neckHalfW - p.r - 1;
-          if (p.x < -limitX) { p.x = -limitX; if (p.vx < 0) p.vx *= -0.15; }
-          if (p.x >  limitX) { p.x =  limitX; if (p.vx > 0) p.vx *= -0.15; }
+          if (p.x < -limitX) { p.x = -limitX; if (p.vx < 0) p.vx *= -0.12; }
+          if (p.x >  limitX) { p.x =  limitX; if (p.vx > 0) p.vx *= -0.12; }
+          // 若瓶盖盖着，在瓶口处封死！
+          if (!lidOpen && p.y < mouthY + p.r + 2) {
+            p.y = mouthY + p.r + 2;
+            if (p.vy < 0) p.vy *= -0.2;
+          }
         } else {
-          // 真正越过瓶口！把这颗粒子移交到瓶外自由落体列表
-          const wx = cx + p.x * cosA - p.y * sinA;
-          const wy = cy + p.x * sinA + p.y * cosA;
-          const wvx = p.vx * cosA - p.vy * sinA;
-          const wvy = p.vx * sinA + p.vy * cosA;
-          falling.push({
-            x: wx, y: wy,
-            vx: wvx, vy: wvy,
-            r: p.r,
-            age: 0,
-            sent: false
-          });
-          pellets.splice(i, 1);
-          lastMouthDropMs = now;
+          if (!lidOpen) {
+            p.y = mouthY + p.r + 2;
+            p.vy = Math.abs(p.vy) * 0.2;
+          } else {
+            // 真正越过敞开的瓶口 -> 脱离瓶子自由落体！
+            const wx = cx + p.x * cosA - p.y * sinA;
+            const wy = cy + p.x * sinA + p.y * cosA;
+            const wvx = p.vx * cosA - p.vy * sinA;
+            const wvy = p.vx * sinA + p.vy * cosA;
+            falling.push({
+              x: wx, y: wy, vx: wvx, vy: wvy,
+              r: p.r, type: p.type, age: 0, sent: false
+            });
+            pellets.splice(i, 1);
+            lastMouthDropMs = now;
+          }
         }
       }
 
-      // 粒子间相互推挤（真实堆积与流动感）
+      // PBD 粒子位置约束 + 颗粒间轻微切向摩擦（更像干粮颗粒）
       for (let i = 0; i < pellets.length; i++) {
         for (let j = i + 1; j < pellets.length; j++) {
           const a = pellets[i], b = pellets[j];
@@ -569,103 +891,107 @@
           const d2 = dx * dx + dy * dy;
           if (d2 > 0.001 && d2 < minD * minD) {
             const d = Math.sqrt(d2);
-            const push = (minD - d) * 0.42;
+            const push = (minD - d) * 0.45;
             const nx = dx / d, ny = dy / d;
             a.x -= nx * push; a.y -= ny * push;
             b.x += nx * push; b.y += ny * push;
+            // 轻微速度阻尼模拟颗粒摩擦
+            const dvx = (b.vx - a.vx) * 0.04;
+            const dvy = (b.vy - a.vy) * 0.04;
+            a.vx += dvx; a.vy += dvy;
+            b.vx -= dvx; b.vy -= dvy;
           }
         }
       }
     }
 
-    const isPouring = (now - lastMouthDropMs) < 300;
+    const isPouring = (now - lastMouthDropMs) < 320;
     anglePill.classList.toggle('pouring', isPouring);
 
-    // 瓶子竖直放正时，缓慢从瓶底自动补满，方便连续玩
-    if (Math.abs(tiltRad) < 0.65 && pellets.length < MAX_PELLETS && Math.random() < 0.14) {
-      pellets.push({
-        x: (Math.random() - 0.5) * (jarW * 0.55),
-        y: halfH - 12,
-        vx: (Math.random() - 0.5) * 20,
-        vy: -25,
-        r: 4.2 + Math.random() * 2.0,
-        hue: 40 + Math.random() * 14
-      });
+    // 竖直放正时自动缓慢补满
+    if (Math.abs(tiltRad) < 0.6 && pellets.length < MAX_PELLETS && Math.random() < 0.16) {
+      pellets.push(makePellet((Math.random() - 0.5) * (jarW * 0.56), halfH - 12));
     }
 
+    // 更新瓶外自由落体饲料
     for (let i = falling.length - 1; i >= 0; i--) {
       const f = falling[i];
-      f.age = (f.age || 0) + dt;
+      f.age += dt;
       f.vx += fallGx * dt;
       f.vy += fallGy * dt;
       f.x += f.vx * dt;
       f.y += f.vy * dt;
-      const outOfBounds = (f.x < -12 || f.x > W + 12 || f.y < -12 || f.y > H + 12);
-      if (!f.sent && (outOfBounds || f.age > 0.38)) {
+      const out = (f.x < -12 || f.x > W + 12 || f.y < -12 || f.y > H + 12);
+      if (!f.sent && (out || f.age > 0.36)) {
         f.sent = true;
-        const normX = Math.max(0.1, Math.min(0.9, f.x / W));
-        queueFeed(normX, 1);
+        queueFeed(f.x / W, 1, f.type);
       }
-      if (outOfBounds || f.age > 1.8) falling.splice(i, 1);
+      if (out || f.age > 1.8) falling.splice(i, 1);
     }
 
     flushFeed(now);
 
+    // --- 渲染 ---
     ctx.clearRect(0, 0, W, H);
 
-    // 底部蓝色水面波浪
+    // 底部柔和蓝光水面线
     ctx.save();
     ctx.beginPath();
     for (let x = 0; x <= W; x += 12) {
-      const y = H - 10 + Math.sin(x * 0.03 + now * 0.004) * 3;
+      const y = H - 6 + Math.sin(x * 0.032 + now * 0.004) * 2.5;
       if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = 'rgba(74, 163, 255, 0.72)';
-    ctx.lineWidth = 2.0;
+    ctx.strokeStyle = 'rgba(74, 163, 255, 0.58)';
+    ctx.lineWidth = 1.8;
     ctx.shadowColor = '#4aa3ff';
     ctx.shadowBlur = 10;
     ctx.stroke();
     ctx.restore();
 
-    // 倾泻而出的金色饲料
+    // 瓶外坠落饲料
     for (const f of falling) {
+      const pr = FOOD_PRESETS[f.type || 0];
       ctx.save();
       ctx.beginPath();
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffd84d';
-      ctx.shadowColor = '#ffaa00';
+      ctx.fillStyle = pr.fill;
+      ctx.shadowColor = pr.glow;
       ctx.shadowBlur = 12;
       ctx.fill();
       ctx.restore();
     }
 
-    // 霓虹玻璃饲料罐
+    // 霓虹玻璃饲料罐 + 瓶盖
+    const curPreset = FOOD_PRESETS[currentFoodType];
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(jarAngle);
 
+    // 瓶内淡光渐变
     const grad = ctx.createLinearGradient(-halfW, -halfH, halfW, halfH);
-    grad.addColorStop(0, 'rgba(66, 214, 255, 0.09)');
-    grad.addColorStop(1, 'rgba(255, 216, 77, 0.06)');
+    grad.addColorStop(0, 'rgba(66, 214, 255, 0.08)');
+    grad.addColorStop(1, 'rgba(255, 216, 77, 0.05)');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.roundRect(-halfW, -halfH + 14, jarW, jarH - 14, 22);
+    ctx.roundRect(-halfW, neckBottomY + 6, jarW, halfH - neckBottomY - 6, 22);
     ctx.fill();
 
+    // 瓶内饲料颗粒
     for (const p of pellets) {
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fillStyle = `hsl(${p.hue}, 100%, 62%)`;
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.32, 0, Math.PI * 2);
+      ctx.arc(p.x - p.r * 0.28, p.y - p.r * 0.28, p.r * 0.3, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255,255,255,0.65)';
       ctx.fill();
     }
 
-    ctx.strokeStyle = isPouring ? '#ffd84d' : '#42d6ff';
+    // 瓶身轮廓
+    ctx.strokeStyle = isPouring ? curPreset.fill : '#42d6ff';
     ctx.lineWidth = 2.6;
-    ctx.shadowColor = isPouring ? '#ffaa00' : '#42d6ff';
+    ctx.shadowColor = isPouring ? curPreset.glow : '#42d6ff';
     ctx.shadowBlur = 14;
     ctx.beginPath();
     ctx.moveTo(-neckHalfW, mouthY);
@@ -680,15 +1006,31 @@
     ctx.lineTo(neckHalfW, mouthY);
     ctx.stroke();
 
+    // 瓶口环
     ctx.beginPath();
-    ctx.ellipse(0, mouthY, neckHalfW * 1.04, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, mouthY, neckHalfW * 1.05, 5, 0, 0, Math.PI * 2);
     ctx.stroke();
 
+    // 可开合的霓虹瓶盖（向右侧掀开动画）
+    ctx.save();
+    ctx.translate(neckHalfW + 2, mouthY - 2);
+    ctx.rotate(lidAnim * 1.65);
+    ctx.strokeStyle = lidOpen ? 'rgba(66, 214, 255, 0.55)' : '#ffd84d';
+    ctx.fillStyle = lidOpen ? 'rgba(12, 32, 60, 0.45)' : 'rgba(255, 216, 77, 0.2)';
+    ctx.shadowColor = lidOpen ? '#42d6ff' : '#ffaa00';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.roundRect(-(neckHalfW * 2 + 6), -12, neckHalfW * 2 + 8, 12, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // 瓶身标签
     ctx.shadowBlur = 0;
-    ctx.fillStyle = 'rgba(232, 244, 255, 0.55)';
-    ctx.font = 'bold 11px sans-serif';
+    ctx.fillStyle = 'rgba(232, 244, 255, 0.5)';
+    ctx.font = 'bold 10.5px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('FISH FOOD', 0, -halfH + 36);
+    ctx.fillText(curPreset.label, 0, shoulderBottomY + 6);
 
     ctx.restore();
     requestAnimationFrame(tick);
