@@ -271,9 +271,9 @@
 
 <script>
 (() => {
-  const SERVICE_UUID = 0xFFE0;
-  const FEED_UUID    = 0xFFE1;
-  const STATUS_UUID  = 0xFFE2;
+  const SERVICE_UUID = 0xAB10;
+  const FEED_UUID    = 0xAB11;
+  const STATUS_UUID  = 0xAB12;
 
   const FOOD_PRESETS = [
     { name: '金色鱼粮', label: 'GOLD PELLETS', hueMin: 40, hueMax: 54, glow: '#ffaa00', fill: '#ffd84d', rMin: 4.1, rMax: 5.8 },
@@ -473,9 +473,9 @@
       return;
     }
     try {
-      connText.textContent = '搜索附近蓝牙设备...';
+      connText.textContent = '搜索 Prism-Aquarium...';
       bleDevice = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true,
+        filters: [{ namePrefix: 'Prism' }],
         optionalServices: [SERVICE_UUID]
       });
       bleDevice.addEventListener('gattserverdisconnected', () => {
