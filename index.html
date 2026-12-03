@@ -156,6 +156,7 @@
   .drawer-mask.open { opacity: 1; pointer-events: auto; }
   .drawer {
     position: fixed; left: 50%; bottom: 0; width: 100%; max-width: 520px;
+    max-height: 86vh; overflow-y: auto;
     transform: translate(-50%, 105%);
     background: #0a152b; border-top: 1px solid rgba(74, 163, 255, 0.35);
     border-radius: 22px 22px 0 0;
@@ -178,6 +179,93 @@
     color: var(--text); border-radius: 9px; padding: 6px 10px; font-size: 12px; cursor: pointer;
   }
   .seg-btn.active { background: rgba(66, 214, 255, 0.24); border-color: var(--cyan); color: var(--cyan); }
+  .seg-btn.danger { border-color: rgba(255, 92, 108, 0.45); color: #ff8a96; }
+  .seg-btn.primary { background: linear-gradient(135deg, #4aa3ff, #42d6ff); border: none; color: #03101f; font-weight: 700; }
+  .seg-btn:disabled { opacity: 0.42; pointer-events: none; }
+
+  /* BLE 无线 OTA 升级卡片 */
+  .ota-card {
+    background: rgba(12, 26, 54, 0.78); border: 1px solid rgba(66, 214, 255, 0.3);
+    border-radius: 14px; padding: 11px 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .ota-head { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 700; color: var(--text); }
+  .ota-badge { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(66, 214, 255, 0.16); color: var(--cyan); }
+  .ota-badge.warn { background: rgba(255, 180, 50, 0.16); color: var(--gold); }
+  .ota-badge.ok { background: rgba(70, 255, 185, 0.16); color: var(--green); }
+  .ota-actions { display: flex; gap: 7px; align-items: center; }
+  .ota-file-label {
+    flex: 1; font-size: 11.5px; color: var(--muted); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+    background: rgba(6, 14, 28, 0.65); border: 1px dashed rgba(74, 163, 255, 0.3);
+    border-radius: 9px; padding: 6px 9px; cursor: pointer;
+  }
+  .ota-bar-track {
+    height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden;
+  }
+  .ota-bar-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #4aa3ff, #42d6ff, #46ffb9);
+    transition: width .16s linear;
+  }
+  .ota-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ota-status { font-size: 11px; line-height: 1.45; color: var(--muted); }
+
+  /* 生态胶囊按钮与生态档案抽屉 */
+  .eco-btn {
+    height: 34px; border-radius: 11px; border: 1px solid rgba(70, 255, 185, 0.36);
+    background: rgba(12, 42, 46, 0.72); color: var(--green);
+    display: flex; align-items: center; gap: 4px;
+    font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 0 9px; white-space: nowrap;
+  }
+  .eco-btn:active { transform: scale(0.94); }
+  .eco-drawer { max-height: 82vh; overflow-y: auto; }
+  .eco-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px;
+  }
+  .eco-card {
+    background: rgba(14, 28, 56, 0.72); border: 1px solid rgba(74, 163, 255, 0.2);
+    border-radius: 12px; padding: 8px 6px; text-align: center;
+  }
+  .eco-card .v { font-size: 15px; font-weight: 800; color: var(--cyan); font-variant-numeric: tabular-nums; }
+  .eco-card .k { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .eco-sec-title {
+    font-size: 11.5px; font-weight: 700; color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .fish-list { display: flex; flex-direction: column; gap: 7px; max-height: 185px; overflow-y: auto; }
+  .fish-item {
+    display: flex; align-items: center; gap: 9px;
+    background: rgba(12, 24, 48, 0.72); border: 1px solid rgba(74, 163, 255, 0.16);
+    border-radius: 11px; padding: 7px 10px;
+  }
+  .fish-swatch {
+    width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 12px;
+    background: rgba(66, 214, 255, 0.16); border: 1.5px solid var(--cyan);
+  }
+  .fish-meta { flex: 1; min-width: 0; }
+  .fish-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
+  .fish-tag {
+    font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 999px;
+    background: rgba(66, 214, 255, 0.16); color: var(--cyan);
+  }
+  .fish-tag.mom { background: rgba(255, 216, 77, 0.18); color: var(--gold); }
+  .fish-tag.mig { background: rgba(190, 120, 255, 0.22); color: #d8a6ff; }
+  .bar-track {
+    height: 5px; border-radius: 999px; background: rgba(255,255,255,0.08);
+    overflow: hidden; margin-top: 5px;
+  }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width .35s ease; }
+  .eco-log-list {
+    display: flex; flex-direction: column; gap: 6px; max-height: 155px; overflow-y: auto;
+  }
+  .eco-log-item {
+    font-size: 11.5px; line-height: 1.4; color: var(--text);
+    background: rgba(10, 22, 44, 0.65); border-left: 2.5px solid var(--green);
+    border-radius: 8px; padding: 6px 9px;
+    display: flex; justify-content: space-between; gap: 8px;
+  }
+  .eco-log-time { font-size: 10px; color: var(--muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -194,6 +282,7 @@
     <div class="top-right">
       <div class="mini-stat">水中<b id="inTankCount">0</b></div>
       <div class="mini-stat">已喂<b id="totalFed">0</b></div>
+      <button id="ecoBtn" class="eco-btn" title="生态档案">🌿 <span id="ecoBadge">G1·2</span></button>
       <button id="muteBtn" class="icon-btn" title="音效开关">🔊</button>
       <button id="settingsBtn" class="icon-btn" title="更多设置">⚙️</button>
     </div>
@@ -264,15 +353,71 @@
       <button class="seg-btn" data-rot="7">r7</button>
     </div>
   </div>
+  <div class="setting-row">
+    <span>生态存档</span>
+    <button id="resetEcoBtn" class="seg-btn danger">重置为第 1 代</button>
+  </div>
+  <!-- BLE 无线 OTA 升级卡片 -->
+  <div class="ota-card">
+    <div class="ota-head">
+      <span>🚀 蓝牙无线升级固件 (BLE OTA)</span>
+      <span id="otaBadge" class="ota-badge">未连接</span>
+    </div>
+    <div class="ota-actions">
+      <label class="ota-file-label" for="otaFileInput" id="otaFileLabel">选择 PrismAquarium.ino.bin ...</label>
+      <input id="otaFileInput" type="file" accept=".bin" style="display:none">
+      <button id="otaStartBtn" class="seg-btn primary" disabled>开始升级</button>
+      <button id="otaCancelBtn" class="seg-btn danger" style="display:none">取消</button>
+    </div>
+    <div class="ota-bar-track"><div id="otaBarFill" class="ota-bar-fill"></div></div>
+    <div class="ota-meta">
+      <span id="otaPctText">0%</span>
+      <span id="otaDetailText">0 / 0 KB · 0.0 KB/s</span>
+    </div>
+    <div id="otaStatusText" class="ota-status">连接支持 BLE OTA 的 v3.4+ 固件后，可直接在手机无线升级，无需数据线。</div>
+  </div>
   <div style="font-size:11px;color:var(--muted);line-height:1.5;text-align:center;">
     提示：将本页面「添加到主屏幕」可全屏隐藏地址栏并锁定竖屏；倾斜时轻轻抖动手腕可将饲料甩出瓶口。
   </div>
 </div>
 
+<!-- 棱镜生态档案底部抽屉 -->
+<div id="ecoDrawer" class="drawer eco-drawer">
+  <div class="drawer-head">
+    <div class="drawer-title">🌿 棱镜微生态档案</div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button id="refreshEcoBtn" class="seg-btn">刷新</button>
+      <button id="closeEcoBtn" class="icon-btn">✕</button>
+    </div>
+  </div>
+  <div class="eco-grid">
+    <div class="eco-card"><div id="ecoGenVal" class="v">第 1 代</div><div class="k">当前世代</div></div>
+    <div class="eco-card"><div id="ecoPopVal" class="v">2 鱼</div><div class="k">缸内生命</div></div>
+    <div class="eco-card"><div id="ecoHatchVal" class="v">0</div><div class="k">累计孵化</div></div>
+    <div class="eco-card"><div id="ecoMigVal" class="v">0</div><div class="k">远行大海</div></div>
+  </div>
+  <div class="eco-sec-title">
+    <span>缸内居民与成长进度</span>
+    <span id="ecoSyncHint" style="font-weight:500;">连接棱镜后自动同步</span>
+  </div>
+  <div id="fishList" class="fish-list">
+    <div class="eco-log-item" style="border-left-color:var(--cyan);">连接棱镜蓝牙后，即可查看每条鱼的遗传色相与成长状态。</div>
+  </div>
+  <div class="eco-sec-title">
+    <span>生态日记</span>
+    <span style="font-weight:500;">本地保留最近 30 条</span>
+  </div>
+  <div id="ecoLogList" class="eco-log-list">
+    <div class="eco-log-item"><span>🌊 棱镜微生态已就绪，多投喂蓝光浮虫可加速鱼群成长与产卵</span><span class="eco-log-time">提示</span></div>
+  </div>
+</div>
+
 <script>
 (() => {
-  const SERVICE_UUID = 0xAB10;
-  const IO_UUID      = 0xAB11;
+  const SERVICE_UUID  = 0xAB10;
+  const IO_UUID       = 0xAB11;
+  const OTA_CTRL_UUID = 0xAB12;
+  const OTA_DATA_UUID = 0xAB13;
 
   const FOOD_PRESETS = [
     { name: '金色鱼粮', label: 'GOLD PELLETS', hueMin: 40, hueMax: 54, glow: '#ffaa00', fill: '#ffd84d', rMin: 4.1, rMax: 5.8 },
@@ -311,6 +456,28 @@
   const tiltSlider = document.getElementById('tiltSlider');
   const resetTiltBtn = document.getElementById('resetTiltBtn');
   const blSlider = document.getElementById('blSlider');
+  const ecoBtn = document.getElementById('ecoBtn');
+  const ecoBadge = document.getElementById('ecoBadge');
+  const ecoDrawer = document.getElementById('ecoDrawer');
+  const closeEcoBtn = document.getElementById('closeEcoBtn');
+  const refreshEcoBtn = document.getElementById('refreshEcoBtn');
+  const resetEcoBtn = document.getElementById('resetEcoBtn');
+  const ecoGenVal = document.getElementById('ecoGenVal');
+  const ecoPopVal = document.getElementById('ecoPopVal');
+  const ecoHatchVal = document.getElementById('ecoHatchVal');
+  const ecoMigVal = document.getElementById('ecoMigVal');
+  const ecoSyncHint = document.getElementById('ecoSyncHint');
+  const fishListEl = document.getElementById('fishList');
+  const ecoLogListEl = document.getElementById('ecoLogList');
+  const otaBadgeEl = document.getElementById('otaBadge');
+  const otaFileInput = document.getElementById('otaFileInput');
+  const otaFileLabel = document.getElementById('otaFileLabel');
+  const otaStartBtn = document.getElementById('otaStartBtn');
+  const otaCancelBtn = document.getElementById('otaCancelBtn');
+  const otaBarFill = document.getElementById('otaBarFill');
+  const otaPctText = document.getElementById('otaPctText');
+  const otaDetailText = document.getElementById('otaDetailText');
+  const otaStatusText = document.getElementById('otaStatusText');
 
   let W = 300, H = 400, DPR = Math.min(window.devicePixelRatio || 1, 2);
   function resize() {
@@ -407,6 +574,129 @@
     osc.stop(t + 0.07);
   }
 
+  function playEcoChime(kind) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const t = ac.currentTime;
+    const notes = kind === 'mig' ? [523.25, 440, 392, 329.63] : [523.25, 659.25, 783.99];
+    notes.forEach((freq, idx) => {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sine';
+      const st = t + idx * 0.09;
+      osc.frequency.setValueAtTime(freq, st);
+      gain.gain.setValueAtTime(0.04, st);
+      gain.gain.exponentialRampToValueAtTime(0.0008, st + 0.24);
+      osc.connect(gain).connect(ac.destination);
+      osc.start(st);
+      osc.stop(st + 0.25);
+    });
+  }
+
+  // --- 生态状态与日记持久化 ---
+  const ECO_LOG_KEY = 'prism_eco_logs_v1';
+  const STAGE_LABELS = ['鱼苗', '幼鱼', '成鱼', '鱼妈妈'];
+  let ecoState = {
+    gen: 1, fishCount: 2, eggCount: 0, hatched: 0, migrated: 0,
+    turtlePct: 18, migrating: false, fishes: []
+  };
+  let lastEcoEvtSeq = -1;
+  let ecoLogs = [];
+  try {
+    ecoLogs = JSON.parse(localStorage.getItem(ECO_LOG_KEY) || '[]');
+    if (!Array.isArray(ecoLogs)) ecoLogs = [];
+  } catch (_) { ecoLogs = []; }
+
+  function formatTimeHM() {
+    const d = new Date();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mi = String(d.getMinutes()).padStart(2, '0');
+    return `${mm}/${dd} ${hh}:${mi}`;
+  }
+
+  function hueToCss(hByte) {
+    return `hsl(${Math.round((hByte / 255) * 360)}, 92%, 62%)`;
+  }
+
+  function describeEcoEvent(type, arg1, arg2, gen) {
+    switch (type) {
+      case 1: return { text: `🥚 水草丛里出现了 ${arg1} 颗发光小鱼卵（第 ${gen} 代）`, sound: 'birth' };
+      case 2: return { text: `🐣 第 ${gen} 代小鱼苗破壳啦！缸内现有 ${arg2} 条鱼`, sound: 'birth' };
+      case 3: {
+        const stName = STAGE_LABELS[Math.min(3, arg1)] || '成鱼';
+        return { text: `✨ 一条小鱼慢慢长成了优雅的「${stName}」！`, sound: 'birth' };
+      }
+      case 4: return { text: `🌊 鱼妈妈带着 ${arg1} 条小鱼游向了深海，留下 ${arg2} 条新生命（进入第 ${gen} 代）`, sound: 'mig' };
+      case 5: return { text: `⏳ 离线 ${arg1} 小时期间，鱼缸自然演化了 ${arg2} 项变化`, sound: 'birth' };
+      case 6: return { text: `🌱 生态已重置，迎来崭新的第 1 代鱼群`, sound: 'birth' };
+      default: return null;
+    }
+  }
+
+  function pushEcoLog(text) {
+    ecoLogs.unshift({ text, time: formatTimeHM() });
+    if (ecoLogs.length > 30) ecoLogs.length = 30;
+    try { localStorage.setItem(ECO_LOG_KEY, JSON.stringify(ecoLogs)); } catch (_) {}
+    renderEcoLogs();
+  }
+
+  function renderEcoLogs() {
+    if (ecoLogs.length === 0) {
+      ecoLogListEl.innerHTML = '<div class="eco-log-item"><span>🌊 棱镜微生态已就绪，多投喂蓝光浮虫可加速鱼群成长与产卵</span><span class="eco-log-time">提示</span></div>';
+      return;
+    }
+    ecoLogListEl.innerHTML = ecoLogs.map(item =>
+      `<div class="eco-log-item"><span>${item.text}</span><span class="eco-log-time">${item.time}</span></div>`
+    ).join('');
+  }
+
+  function renderEcoPanel() {
+    ecoBadge.textContent = `G${ecoState.gen}·${ecoState.fishCount}`;
+    ecoGenVal.textContent = `第 ${ecoState.gen} 代`;
+    ecoPopVal.textContent = ecoState.eggCount > 0
+      ? `${ecoState.fishCount}鱼 ${ecoState.eggCount}卵`
+      : `${ecoState.fishCount} 鱼`;
+    ecoHatchVal.textContent = ecoState.hatched;
+    ecoMigVal.textContent = ecoState.migrated;
+    ecoSyncHint.textContent = ecoState.migrating ? '🌊 鱼妈妈正在带队远行...' : (bleConnected ? '实时同步中' : '未连接棱镜');
+
+    const rows = [];
+    for (const f of ecoState.fishes) {
+      const col = hueToCss(f.hue);
+      const isMig = (f.state === 2 || f.state === 3);
+      const tagText = isMig ? (f.state === 2 ? '领队远行' : '结伴远行') : (STAGE_LABELS[f.stage] || '小鱼');
+      const tagCls = isMig ? 'mig' : (f.stage >= 3 ? 'mom' : '');
+      rows.push(`
+        <div class="fish-item">
+          <div class="fish-swatch" style="border-color:${col};box-shadow:0 0 8px ${col}66;">🐠</div>
+          <div class="fish-meta">
+            <div class="fish-top">
+              <span>生态鱼 #${f.id}</span>
+              <span class="fish-tag ${tagCls}">${tagText} · ${f.growth}%</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${f.growth}%;background:${col};"></div></div>
+          </div>
+        </div>
+      `);
+    }
+    rows.push(`
+      <div class="fish-item">
+        <div class="fish-swatch" style="border-color:#46ffb9;box-shadow:0 0 8px rgba(70,255,185,0.35);">🐢</div>
+        <div class="fish-meta">
+          <div class="fish-top">
+            <span>活泼小海龟</span>
+            <span class="fish-tag" style="color:var(--green);background:rgba(70,255,185,0.16);">体型成长 · ${ecoState.turtlePct}%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${ecoState.turtlePct}%;background:#46ffb9;"></div></div>
+        </div>
+      </div>
+    `);
+    fishListEl.innerHTML = rows.join('');
+  }
+  renderEcoLogs();
+
   muteBtn.addEventListener('click', () => {
     soundMuted = !soundMuted;
     muteBtn.textContent = soundMuted ? '🔇' : '🔊';
@@ -421,22 +711,262 @@
     toastTimer = setTimeout(() => eatToast.classList.remove('show'), 1800);
   }
 
-  // --- BLE 串行可靠发送队列（杜绝丢包） ---
+  // --- BLE 串行可靠发送队列（杜绝丢包） & BLE OTA 无线升级状态 ---
   let bleDevice = null, feedChar = null, statusChar = null;
+  let otaCtrlChar = null, otaDataChar = null;
   let bleConnected = false;
   let bleBusy = false;
   const bleQueue = [];
   let lastEatSeq = -1;
 
+  let otaFileBytes = null;
+  let otaFileName = '';
+  let otaFileCrc32 = 0;
+  let otaInProgress = false;
+  let otaCancelRequested = false;
+  let otaAckedBytes = 0;
+  let otaCtrlWaiter = null;
+
+  function calcCrc32(bytes) {
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      crc ^= bytes[i];
+      for (let b = 0; b < 8; b++) {
+        crc = (crc & 1) ? ((crc >>> 1) ^ 0xEDB88320) : (crc >>> 1);
+      }
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function updateOtaUI() {
+    if (!bleConnected) {
+      otaBadgeEl.textContent = '未连接';
+      otaBadgeEl.className = 'ota-badge';
+      otaStartBtn.disabled = true;
+      if (!otaInProgress) {
+        otaStatusText.textContent = '请先连接棱镜鱼缸蓝牙，再选择 .bin 固件进行无线升级。';
+      }
+      return;
+    }
+    if (!otaCtrlChar || !otaDataChar) {
+      otaBadgeEl.textContent = '旧版固件';
+      otaBadgeEl.className = 'ota-badge warn';
+      otaStartBtn.disabled = true;
+      otaStatusText.textContent = '当前板子固件暂不支持无线升级，请先通过 USB/OTG 烧录一次 v3.4 合并固件。';
+      return;
+    }
+    otaBadgeEl.textContent = otaInProgress ? '升级中...' : '支持 OTA';
+    otaBadgeEl.className = otaInProgress ? 'ota-badge warn' : 'ota-badge ok';
+    otaStartBtn.disabled = otaInProgress || !otaFileBytes;
+    otaCancelBtn.style.display = otaInProgress ? 'inline-block' : 'none';
+    if (!otaInProgress && !otaFileBytes) {
+      otaStatusText.textContent = '已就绪！请选择主程序固件 PrismAquarium.ino.bin 开始无线升级。';
+    }
+  }
+
+  function onOtaCtrlNotify(ev) {
+    const dv = ev.target.value;
+    if (!dv || dv.byteLength < 6) return;
+    const st = dv.getUint8(0);
+    const recv = dv.getUint32(1, true);
+    const err = dv.getUint8(5);
+    if (st === 0x02 || st === 0x03) {
+      otaAckedBytes = Math.max(otaAckedBytes, recv);
+    }
+    if (otaCtrlWaiter) {
+      const w = otaCtrlWaiter;
+      if (st === 0xFF || st === w.expect) {
+        otaCtrlWaiter = null;
+        clearTimeout(w.timer);
+        w.resolve({ st, recv, err });
+      }
+    }
+  }
+
+  function waitOtaCtrl(expect, timeoutMs = 8000) {
+    return new Promise((resolve, reject) => {
+      if (otaCtrlWaiter) {
+        clearTimeout(otaCtrlWaiter.timer);
+        otaCtrlWaiter = null;
+      }
+      const timer = setTimeout(() => {
+        otaCtrlWaiter = null;
+        reject(new Error('等待设备响应超时'));
+      }, timeoutMs);
+      otaCtrlWaiter = { expect, resolve, reject, timer };
+    });
+  }
+
+  otaFileInput.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    otaFileBytes = null;
+    otaFileName = '';
+    otaFileCrc32 = 0;
+    if (!file) {
+      otaFileLabel.textContent = '选择 PrismAquarium.ino.bin ...';
+      updateOtaUI();
+      return;
+    }
+    const lowerName = file.name.toLowerCase();
+    const buf = await file.arrayBuffer();
+    const u8 = new Uint8Array(buf);
+    if (lowerName.includes('merged') || u8.length === 0 || u8[0] !== 0xE9) {
+      otaFileLabel.textContent = '❌ 文件格式不符';
+      otaStatusText.textContent = '请选择主程序固件 PrismAquarium.ino.bin（不要选 merged.bin）！';
+      showToast('请选择 PrismAquarium.ino.bin（勿选 merged.bin）');
+      otaFileInput.value = '';
+      updateOtaUI();
+      return;
+    }
+    if (u8.length < 65536 || u8.length > 3145728) {
+      otaFileLabel.textContent = '❌ 固件体积异常';
+      otaStatusText.textContent = `固件大小 ${(u8.length / 1024).toFixed(1)} KB 超出 64KB~3MB 合理范围，请检查文件。`;
+      otaFileInput.value = '';
+      updateOtaUI();
+      return;
+    }
+    otaFileBytes = u8;
+    otaFileName = file.name;
+    otaFileCrc32 = calcCrc32(u8);
+    otaFileLabel.textContent = `${file.name} (${(u8.length / 1024).toFixed(1)} KB)`;
+    otaBarFill.style.width = '0%';
+    otaPctText.textContent = '0%';
+    otaDetailText.textContent = `0 / ${(u8.length / 1024).toFixed(1)} KB · 0.0 KB/s`;
+    otaStatusText.textContent = `校验通过（0xE9 · CRC32: 0x${otaFileCrc32.toString(16).toUpperCase().padStart(8, '0')}），点击「开始升级」即可无线刷入。`;
+    updateOtaUI();
+  });
+
+  otaCancelBtn.addEventListener('click', async () => {
+    if (!otaInProgress) return;
+    otaCancelRequested = true;
+    otaStatusText.textContent = '正在取消无线升级...';
+    try {
+      if (otaCtrlChar && bleConnected) {
+        await otaCtrlChar.writeValue(new Uint8Array([0x03]));
+      }
+    } catch (_) {}
+  });
+
+  async function writeOtaChunk(slice, withResp) {
+    if (withResp || !otaDataChar.writeValueWithoutResponse) {
+      await otaDataChar.writeValue(slice);
+    } else {
+      await otaDataChar.writeValueWithoutResponse(slice);
+    }
+  }
+
+  otaStartBtn.addEventListener('click', async () => {
+    if (!bleConnected || !otaCtrlChar || !otaDataChar || !otaFileBytes || otaInProgress) return;
+    otaInProgress = true;
+    otaCancelRequested = false;
+    otaAckedBytes = 0;
+    bleQueue.length = 0;
+    updateOtaUI();
+
+    const total = otaFileBytes.length;
+    const totalKB = (total / 1024).toFixed(1);
+    const startMs = performance.now();
+
+    try {
+      otaStatusText.textContent = '正在请求设备进入 OTA 模式并擦除分区...';
+      const beginPkt = new Uint8Array(9);
+      const bdv = new DataView(beginPkt.buffer);
+      bdv.setUint8(0, 0x01);
+      bdv.setUint32(1, total, true);
+      bdv.setUint32(5, otaFileCrc32, true);
+
+      const readyPromise = waitOtaCtrl(0x01, 10000);
+      await otaCtrlChar.writeValue(beginPkt);
+      const readyRes = await readyPromise;
+      if (readyRes.st === 0xFF) {
+        throw new Error(`设备拒绝开始 OTA (错误码 ${readyRes.err})`);
+      }
+
+      otaStatusText.textContent = '正在通过蓝牙高速传输固件，请保持手机靠近棱镜...';
+      let chunkSize = 180;
+      let offset = 0;
+      let pktCount = 0;
+
+      while (offset < total) {
+        if (otaCancelRequested) throw new Error('用户已取消升级');
+        if (!bleConnected || !otaDataChar) throw new Error('蓝牙连接已中断');
+
+        // 滑动窗口流控：保证未确认字节 <= 8192，防止设备环形缓冲溢出
+        let waitSpin = 0;
+        while (offset - otaAckedBytes > 8192) {
+          if (otaCancelRequested) throw new Error('用户已取消升级');
+          if (!bleConnected) throw new Error('蓝牙连接已中断');
+          await new Promise(r => setTimeout(r, 15));
+          waitSpin++;
+          if (waitSpin > 500) throw new Error('设备流控确认超时');
+        }
+
+        const end = Math.min(total, offset + chunkSize);
+        const slice = otaFileBytes.subarray(offset, end);
+        const needResp = (pktCount % 12 === 0) || (end === total);
+
+        try {
+          await writeOtaChunk(slice, needResp);
+        } catch (wErr) {
+          // 首次或大包被底层 MTU 拒绝时自动降级块大小 (180 -> 100 -> 20)
+          if (chunkSize > 100) {
+            chunkSize = 100;
+            continue;
+          } else if (chunkSize > 20) {
+            chunkSize = 20;
+            continue;
+          }
+          throw wErr;
+        }
+
+        offset = end;
+        pktCount++;
+
+        const pct = Math.min(100, Math.round((offset / total) * 100));
+        const elapsedSec = Math.max(0.1, (performance.now() - startMs) / 1000);
+        const kbps = (offset / 1024) / elapsedSec;
+        otaBarFill.style.width = `${pct}%`;
+        otaPctText.textContent = `${pct}%`;
+        otaDetailText.textContent = `${(offset / 1024).toFixed(1)} / ${totalKB} KB · ${kbps.toFixed(1)} KB/s`;
+      }
+
+      otaStatusText.textContent = '传输完成，正在等待设备校验 CRC32 并切换分区...';
+      const donePromise = waitOtaCtrl(0x03, 12000);
+      await otaCtrlChar.writeValue(new Uint8Array([0x02]));
+      const doneRes = await donePromise;
+      if (doneRes.st === 0xFF) {
+        throw new Error(`固件校验或写入失败 (错误码 ${doneRes.err})`);
+      }
+
+      otaBarFill.style.width = '100%';
+      otaPctText.textContent = '100%';
+      otaStatusText.textContent = '🎉 升级成功，鱼缸正在自动重启！稍等几秒重新点击蓝牙连接即可。';
+      showToast('🎉 升级成功，鱼缸正在自动重启！');
+      playEcoChime('birth');
+    } catch (err) {
+      const msg = (err && err.message) ? err.message : String(err);
+      otaStatusText.textContent = `❌ 升级中止：${msg}`;
+      showToast(`OTA 失败: ${msg}`);
+    } finally {
+      otaInProgress = false;
+      otaCancelRequested = false;
+      if (otaCtrlWaiter) {
+        clearTimeout(otaCtrlWaiter.timer);
+        otaCtrlWaiter = null;
+      }
+      updateOtaUI();
+    }
+  });
+
   function enqueueBleBytes(bytes) {
-    if (!bleConnected || !feedChar) return;
+    if (!bleConnected || !feedChar || otaInProgress) return;
     if (bleQueue.length > 20) bleQueue.shift();
     bleQueue.push(new Uint8Array(bytes));
     pumpBleQueue();
   }
 
   async function pumpBleQueue() {
-    if (bleBusy || !bleConnected || !feedChar || bleQueue.length === 0) return;
+    if (bleBusy || !bleConnected || !feedChar || otaInProgress || bleQueue.length === 0) return;
     bleBusy = true;
     const payload = bleQueue.shift();
     try {
@@ -479,17 +1009,88 @@
       });
       bleDevice.addEventListener('gattserverdisconnected', () => {
         setConnectedUI(false, '蓝牙已断开 · 点击重连');
-        feedChar = null; statusChar = null; bleQueue.length = 0;
+        feedChar = null; statusChar = null;
+        otaCtrlChar = null; otaDataChar = null;
+        bleQueue.length = 0;
+        updateOtaUI();
       });
       connText.textContent = '正在建立 GATT 连接...';
       const server = await bleDevice.gatt.connect();
       const service = await server.getPrimaryService(SERVICE_UUID);
       feedChar = await service.getCharacteristic(IO_UUID);
       statusChar = feedChar;
+
+      // 可选探测 BLE OTA 特征值 (0xAB12 / 0xAB13)，兼容旧版无 OTA 固件不报错
+      otaCtrlChar = null;
+      otaDataChar = null;
+      try {
+        otaCtrlChar = await service.getCharacteristic(OTA_CTRL_UUID);
+        otaDataChar = await service.getCharacteristic(OTA_DATA_UUID);
+        await otaCtrlChar.startNotifications();
+        otaCtrlChar.addEventListener('characteristicvaluechanged', onOtaCtrlNotify);
+      } catch (_) {
+        otaCtrlChar = null;
+        otaDataChar = null;
+      }
       try {
         await statusChar.startNotifications();
         statusChar.addEventListener('characteristicvaluechanged', (ev) => {
           const dv = ev.target.value;
+          if (dv.byteLength === 0) return;
+          const head = dv.getUint8(0);
+
+          // 0xE1: 生态总览包 (16字节)
+          if (head === 0xE1 && dv.byteLength >= 16) {
+            ecoState.gen = dv.getUint8(1) | (dv.getUint8(2) << 8);
+            ecoState.fishCount = dv.getUint8(3);
+            ecoState.eggCount = dv.getUint8(4);
+            ecoState.hatched = dv.getUint8(5) | (dv.getUint8(6) << 8);
+            ecoState.migrated = dv.getUint8(7) | (dv.getUint8(8) << 8);
+            ecoState.turtlePct = dv.getUint8(9);
+            const evtSeq = dv.getUint8(10);
+            const evtType = dv.getUint8(11);
+            const arg1 = dv.getUint8(12);
+            const arg2 = dv.getUint8(13);
+            const evtGen = dv.getUint8(14);
+            ecoState.migrating = (dv.getUint8(15) & 0x01) !== 0;
+
+            if (lastEcoEvtSeq !== -1 && evtSeq !== lastEcoEvtSeq && evtType > 0) {
+              const desc = describeEcoEvent(evtType, arg1, arg2, evtGen);
+              if (desc) {
+                showToast(desc.text);
+                playEcoChime(desc.sound);
+                pushEcoLog(desc.text);
+              }
+            }
+            lastEcoEvtSeq = evtSeq;
+            renderEcoPanel();
+            return;
+          }
+
+          // 0xE2: 鱼群个体明细包 (3 + N*4 字节)
+          if (head === 0xE2 && dv.byteLength >= 3) {
+            const offset = dv.getUint8(1);
+            const total = dv.getUint8(2);
+            if (offset === 0) ecoState.fishes = [];
+            for (let p = 3; p + 3 < dv.byteLength; p += 4) {
+              const id = dv.getUint8(p);
+              const ss = dv.getUint8(p + 1);
+              const growth = dv.getUint8(p + 2);
+              const hue = dv.getUint8(p + 3);
+              ecoState.fishes.push({
+                id,
+                stage: ss & 0x0F,
+                state: (ss >> 4) & 0x0F,
+                growth,
+                hue
+              });
+            }
+            if (ecoState.fishes.length > total) ecoState.fishes.length = total;
+            renderEcoPanel();
+            return;
+          }
+
+          // 兼容原有 5 字节实时饲料与吃食状态包
           if (dv.byteLength >= 3) {
             inTankEl.textContent = dv.getUint8(0);
             totalFedEl.textContent = dv.getUint8(1) | (dv.getUint8(2) << 8);
@@ -508,8 +1109,16 @@
         console.warn('Notify optional err:', ne);
       }
       setConnectedUI(true, 'BLE 已连接 · 倾斜或轻抖倒料');
+      updateOtaUI();
       showToast('✨ 已连接分光棱镜鱼缸！');
       if (navigator.vibrate) navigator.vibrate([18, 35, 18]);
+
+      // 连上后自动对时（用于离线生态演算）并拉取一次生态档案
+      setTimeout(() => {
+        const ts = Math.floor(Date.now() / 1000);
+        enqueueBleBytes([0xF9, ts & 0xFF, (ts >> 8) & 0xFF, (ts >> 16) & 0xFF, (ts >> 24) & 0xFF]);
+      }, 260);
+      setTimeout(() => enqueueBleBytes([0xF8]), 440);
     } catch (err) {
       const name = (err && err.name) ? err.name : 'Error';
       const msg = (err && err.message) ? err.message : String(err);
@@ -732,14 +1341,45 @@
     playGlassClink(0.6);
   });
 
-  // 设置抽屉逻辑
-  function toggleDrawer(open) {
-    drawer.classList.toggle('open', open);
-    drawerMask.classList.toggle('open', open);
+  // 设置抽屉 & 生态档案抽屉逻辑
+  function closeAllDrawers() {
+    drawer.classList.remove('open');
+    ecoDrawer.classList.remove('open');
+    drawerMask.classList.remove('open');
   }
-  settingsBtn.addEventListener('click', () => toggleDrawer(true));
-  closeDrawerBtn.addEventListener('click', () => toggleDrawer(false));
-  drawerMask.addEventListener('click', () => toggleDrawer(false));
+  function openDrawer(el) {
+    drawer.classList.toggle('open', el === drawer);
+    ecoDrawer.classList.toggle('open', el === ecoDrawer);
+    drawerMask.classList.add('open');
+  }
+  settingsBtn.addEventListener('click', () => openDrawer(drawer));
+  closeDrawerBtn.addEventListener('click', closeAllDrawers);
+  ecoBtn.addEventListener('click', () => {
+    renderEcoPanel();
+    openDrawer(ecoDrawer);
+    if (bleConnected) enqueueBleBytes([0xF8]);
+  });
+  closeEcoBtn.addEventListener('click', closeAllDrawers);
+  refreshEcoBtn.addEventListener('click', () => {
+    if (bleConnected) {
+      enqueueBleBytes([0xF8]);
+      showToast('🔄 已请求同步最新生态档案');
+    } else {
+      showToast('请先连接棱镜蓝牙');
+    }
+  });
+  resetEcoBtn.addEventListener('click', () => {
+    if (!bleConnected) {
+      showToast('请先连接棱镜蓝牙再重置生态');
+      return;
+    }
+    if (confirm('确定将棱镜生态重置回第 1 代吗？现有鱼群与远行统计将重新开始。')) {
+      enqueueBleBytes([0xF7, 0x5A]);
+      closeAllDrawers();
+      showToast('🌱 已发送生态重置指令');
+    }
+  });
+  drawerMask.addEventListener('click', closeAllDrawers);
 
   tiltSlider.addEventListener('input', () => {
     manualAngle = parseFloat(tiltSlider.value) * (Math.PI / 180);
